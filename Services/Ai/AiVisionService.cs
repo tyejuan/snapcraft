@@ -191,7 +191,7 @@ public static class AiVisionService
                 { "kind": "shape", "x": 0.05, "y": 0.18, "w": 0.42, "h": 0.65, "fillColor": "#F1F5F9", "borderColor": "#CBD5E1" },
                 { "kind": "text_box", "x": 0.06, "y": 0.06, "w": 0.88, "h": 0.09, "text": "Main Heading", "fontSize": 26, "bold": true, "align": "left", "textColor": "#0F172A" },
                 { "kind": "image_region", "x": 0.52, "y": 0.20, "w": 0.42, "h": 0.55 },
-                { "kind": "table", "x": 0.06, "y": 0.25, "w": 0.88, "h": 0.50, "table": { "sheetName": "T1", "merges": [], "rows": [] } }
+                { "kind": "table", "x": 0.06, "y": 0.25, "w": 0.88, "h": 0.50, "table": { "sheetName": "T1", "merges": [], "rows": [{ "rowRole": "header", "isHeader": true, "cells": [{ "value": "列1" }, { "value": "列2" }] }, { "rowRole": "data", "isHeader": false, "cells": [{ "value": "数据1" }, { "value": "数据2" }] }] } }
               ]
             }
             Rules:
@@ -210,7 +210,7 @@ public static class AiVisionService
                 { "kind": "heading2", "text": "Section Heading" },
                 { "kind": "paragraph", "text": "Paragraph content..." },
                 { "kind": "bullet", "text": "Bullet item..." },
-                { "kind": "table", "table": { "sheetName": "T1", "merges": [], "rows": [] } },
+                { "kind": "table", "table": { "sheetName": "T1", "merges": [], "rows": [{ "rowRole": "header", "isHeader": true, "cells": [{ "value": "列1" }, { "value": "列2" }] }, { "rowRole": "data", "isHeader": false, "cells": [{ "value": "内容1" }, { "value": "内容2" }] }] } },
                 { "kind": "image_region", "x": 0.1, "y": 0.3, "w": 0.8, "h": 0.3 }
               ]
             }

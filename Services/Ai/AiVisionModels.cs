@@ -46,6 +46,151 @@ public sealed class FlexibleStringJsonConverter : JsonConverter<string>
     }
 }
 
+/// <summary>
+/// Tolerates AI models returning a table row either as a full object ({ rowRole, isHeader, cells })
+/// or as a compact JSON array of cells (["Col1", "Col2", 123]).
+/// </summary>
+public sealed class FlexibleTableRowJsonConverter : JsonConverter<AiTableRow>
+{
+    public override AiTableRow Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var row = new AiTableRow();
+        if (reader.TokenType == JsonTokenType.StartArray)
+        {
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+            {
+                var cell = JsonSerializer.Deserialize<AiTableCell>(ref reader, options) ?? new AiTableCell();
+                row.Cells.Add(cell);
+            }
+            return row;
+        }
+
+        if (reader.TokenType == JsonTokenType.StartObject)
+        {
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                if (reader.TokenType != JsonTokenType.PropertyName) continue;
+                string prop = reader.GetString() ?? string.Empty;
+                reader.Read();
+                if (prop.Equals("isHeader", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (reader.TokenType == JsonTokenType.True) row.IsHeader = true;
+                    else if (reader.TokenType == JsonTokenType.False) row.IsHeader = false;
+                }
+                else if (prop.Equals("rowRole", StringComparison.OrdinalIgnoreCase) || prop.Equals("role", StringComparison.OrdinalIgnoreCase))
+                {
+                    row.RowRole = reader.TokenType == JsonTokenType.String ? (reader.GetString() ?? string.Empty) : string.Empty;
+                }
+                else if (prop.Equals("cells", StringComparison.OrdinalIgnoreCase) && reader.TokenType == JsonTokenType.StartArray)
+                {
+                    while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                    {
+                        var cell = JsonSerializer.Deserialize<AiTableCell>(ref reader, options) ?? new AiTableCell();
+                        row.Cells.Add(cell);
+                    }
+                }
+                else
+                {
+                    reader.Skip();
+                }
+            }
+            return row;
+        }
+
+        reader.Skip();
+        return row;
+    }
+
+    public override void Write(Utf8JsonWriter writer, AiTableRow value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        writer.WriteBoolean("isHeader", value.IsHeader);
+        writer.WriteString("rowRole", value.RowRole);
+        writer.WritePropertyName("cells");
+        JsonSerializer.Serialize(writer, value.Cells, options);
+        writer.WriteEndObject();
+    }
+}
+
+/// <summary>
+/// Tolerates AI models returning a table cell either as an object ({ value, type, bold, ... })
+/// or as a bare primitive (string / number / bool / null).
+/// </summary>
+public sealed class FlexibleTableCellJsonConverter : JsonConverter<AiTableCell>
+{
+    public override AiTableCell Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var cell = new AiTableCell();
+        if (reader.TokenType == JsonTokenType.StartObject)
+        {
+            while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+            {
+                if (reader.TokenType != JsonTokenType.PropertyName) continue;
+                string prop = reader.GetString() ?? string.Empty;
+                reader.Read();
+                if (prop.Equals("value", StringComparison.OrdinalIgnoreCase) || prop.Equals("text", StringComparison.OrdinalIgnoreCase))
+                {
+                    cell.Value = ReadPrimitiveAsString(ref reader);
+                }
+                else if (prop.Equals("type", StringComparison.OrdinalIgnoreCase))
+                {
+                    cell.Type = reader.TokenType == JsonTokenType.String ? (reader.GetString() ?? "string") : "string";
+                }
+                else if (prop.Equals("bold", StringComparison.OrdinalIgnoreCase))
+                {
+                    cell.Bold = reader.TokenType == JsonTokenType.True;
+                }
+                else if (prop.Equals("align", StringComparison.OrdinalIgnoreCase))
+                {
+                    cell.Align = reader.TokenType == JsonTokenType.String ? (reader.GetString() ?? "left") : "left";
+                }
+                else if (prop.Equals("bgColor", StringComparison.OrdinalIgnoreCase))
+                {
+                    cell.BgColor = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                }
+                else if (prop.Equals("fgColor", StringComparison.OrdinalIgnoreCase))
+                {
+                    cell.FgColor = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                }
+                else
+                {
+                    reader.Skip();
+                }
+            }
+            return cell;
+        }
+
+        cell.Value = ReadPrimitiveAsString(ref reader);
+        if (double.TryParse(cell.Value.Replace(",", ""), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out _))
+        {
+            cell.Type = "number";
+        }
+        return cell;
+    }
+
+    private static string ReadPrimitiveAsString(ref Utf8JsonReader reader) => reader.TokenType switch
+    {
+        JsonTokenType.String => reader.GetString() ?? string.Empty,
+        JsonTokenType.Number => reader.TryGetInt64(out long l)
+            ? l.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : reader.GetDouble().ToString(System.Globalization.CultureInfo.InvariantCulture),
+        JsonTokenType.True => "true",
+        JsonTokenType.False => "false",
+        JsonTokenType.Null => string.Empty,
+        _ => JsonDocument.ParseValue(ref reader).RootElement.ToString()
+    };
+
+    public override void Write(Utf8JsonWriter writer, AiTableCell value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        writer.WriteString("value", value.Value);
+        writer.WriteString("type", value.Type);
+        writer.WriteBoolean("bold", value.Bold);
+        writer.WriteString("align", value.Align);
+        writer.WriteEndObject();
+    }
+}
+
 // ---- Excel Structured Table Schema ----
 
 public sealed class AiTableDocument
@@ -55,6 +200,7 @@ public sealed class AiTableDocument
     public List<AiTableRow> Rows { get; set; } = [];
 }
 
+[JsonConverter(typeof(FlexibleTableRowJsonConverter))]
 public sealed class AiTableRow
 {
     public bool IsHeader { get; set; }
@@ -75,6 +221,7 @@ public sealed class AiTableRow
     }
 }
 
+[JsonConverter(typeof(FlexibleTableCellJsonConverter))]
 public sealed class AiTableCell
 {
     [JsonConverter(typeof(FlexibleStringJsonConverter))]

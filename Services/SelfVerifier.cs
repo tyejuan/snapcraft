@@ -179,12 +179,13 @@ internal static class SelfVerifier
                         new() { RowRole = "total", Cells = [new() { Value = "合计" }, new() { Value = "128.5", Type = "number" }, new() { Value = "24.2%", Type = "percent" }] }
                     ]
                 };
-                // Verify bare JSON number deserialization via FlexibleStringJsonConverter (R3)
+                // Verify bare JSON number & compact 2D-array table row deserialization (R3 + Word/PPT table tolerance)
+                var jsonOpts = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
                 var parsedTable = System.Text.Json.JsonSerializer.Deserialize<SnapCraft.Services.Ai.AiTableDocument>(
-                    """{"sheetName":"S1","rows":[{"rowRole":"data","cells":[{"value":128.5,"type":"number"},{"value":true}]}]}""",
-                    new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-                Assert(parsedTable is { Rows.Count: 1 } && parsedTable.Rows[0].Cells[0].Value == "128.5" && parsedTable.Rows[0].Cells[1].Value == "true",
-                    "FlexibleStringJsonConverter (bare JSON numbers/booleans)", "Deserialized cleanly");
+                    """{"sheetName":"S1","rows":[["名称","单价"],{"rowRole":"data","cells":[{"value":128.5,"type":"number"},true]}]}""",
+                    jsonOpts);
+                Assert(parsedTable is { Rows.Count: 2 } && parsedTable.Rows[0].Cells[0].Value == "名称" && parsedTable.Rows[1].Cells[0].Value == "128.5" && parsedTable.Rows[1].Cells[1].Value == "true",
+                    "Flexible JSON Converters (2D-array rows + bare numbers/booleans)", "Deserialized cleanly");
 
                 string xlsxPath = Path.Combine(tempDir, "test.xlsx");
                 SnapCraft.Services.Ai.OfficeDocumentExporter.ExportToXlsx(table, xlsxPath);
