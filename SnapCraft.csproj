@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <WindowsSdkPackageVersion>10.0.19041.56</WindowsSdkPackageVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\SnapCraft.ico</ApplicationIcon>
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+    <AssemblyName>SnapCraft</AssemblyName>
+    <RootNamespace>SnapCraft</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>SnapCraft</Authors>
+    <Description>Lightweight Windows system-level screenshot utility with manual scrolling capture, annotations, pin-to-screen, color picker, and built-in OCR.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\SnapCraft.ico" />
+  </ItemGroup>
+
+</Project>

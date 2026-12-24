@@ -1,0 +1,161 @@
+<Window x:Class="SnapCraft.Views.ScrollingControlWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="手动滚动长截图"
+        Icon="pack://application:,,,/Assets/SnapCraft.ico"
+        Width="276"
+        Height="556"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="SmallIconPath" TargetType="Path">
+            <Setter Property="Width" Value="13"/>
+            <Setter Property="Height" Value="13"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+            <Setter Property="StrokeThickness" Value="1.8"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="#F6101520"
+            BorderBrush="#2A364B"
+            BorderThickness="1"
+            CornerRadius="12"
+            Margin="8"
+            ClipToBounds="True">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.6" Color="Black"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="3"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Top accent gradient bar -->
+            <Rectangle Grid.Row="0" Fill="{StaticResource BrandGradientBrush}"/>
+
+            <Grid Grid.Row="1" Margin="11,10,11,11">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Draggable Header -->
+                <Grid Grid.Row="0" MouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent" Cursor="SizeAll">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="22" Height="22" CornerRadius="6" Background="{StaticResource BrandGradientBrush}" Margin="0,0,8,0">
+                        <Path Data="{StaticResource IconScrollLong}" Stroke="White" StrokeThickness="1.8"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Width="13" Height="13" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="手动滚动长截图" Foreground="#F8FAFC" FontSize="13" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <Button Grid.Column="2" Style="{StaticResource TitleCloseButtonStyle}" Width="26" Height="26"
+                            ToolTip="取消 (Esc)" Click="CancelButton_Click"/>
+                </Grid>
+
+                <!-- Status & Live Metric Card -->
+                <Border Grid.Row="1" Background="#171E2C" BorderBrush="#263247" BorderThickness="1" CornerRadius="8" Padding="9,8" Margin="0,10,0,9">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#10B981" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBlock x:Name="StatusText" Text="请缓慢向下滚动目标区域..." Foreground="#34D399"
+                                       FontSize="11.5" FontWeight="Medium" TextWrapping="Wrap" MaxWidth="206"/>
+                        </StackPanel>
+                        <Border Background="#0E131D" CornerRadius="5" Padding="7,4" Margin="0,6,0,0">
+                            <TextBlock x:Name="MetricsText" Text="尺寸: 0 × 0 px · 已拼接 0 帧"
+                                       Foreground="#94A3B8" FontSize="11" FontFamily="Consolas, Microsoft YaHei UI"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Live Preview Strip -->
+                <Border Grid.Row="2" Background="#0A0D14" BorderBrush="#232D3F" BorderThickness="1" CornerRadius="8" Padding="5">
+                    <ScrollViewer x:Name="PreviewScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <Image x:Name="PreviewImage" Stretch="Uniform" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="Linear"/>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- Action Buttons -->
+                <StackPanel Grid.Row="3" Margin="0,10,0,0">
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="PauseResumeBtn" Grid.Column="0" Style="{StaticResource SecondaryButtonStyle}" Padding="8,6" Click="PauseResumeButton_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path x:Name="PauseResumeIcon" Data="{StaticResource IconPause}" Style="{StaticResource SmallIconPath}" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="PauseResumeLabel" Text="暂停监听" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}" Padding="8,6" Click="ResetButton_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconReset}" Style="{StaticResource SmallIconPath}" Margin="0,0,5,0"/>
+                                <TextBlock Text="重新开始" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,7">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Style="{StaticResource SecondaryButtonStyle}" Padding="6,6" Click="SaveButton_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconSave}" Style="{StaticResource SmallIconPath}" Margin="0,0,4,0"/>
+                                <TextBlock Text="保存" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="2" Style="{StaticResource SecondaryButtonStyle}" Foreground="#FBBF24" Padding="6,6" Click="PinButton_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconPin}" Style="{StaticResource SmallIconPath}" Margin="0,0,4,0"/>
+                                <TextBlock Text="贴图" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="4" Style="{StaticResource SecondaryButtonStyle}" Foreground="#A78BFA" Padding="6,6" Click="OcrButton_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconOcr}" Style="{StaticResource SmallIconPath}" Margin="0,0,4,0"/>
+                                <TextBlock Text="OCR" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <Button Style="{StaticResource SuccessButtonStyle}" Padding="10,8" Click="CopyButton_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconCheck}" Stroke="White" StrokeThickness="2.2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0"/>
+                            <TextBlock Text="完成并复制长图" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <TextBlock Text="再次按长截图快捷键或点击上方按钮完成" HorizontalAlignment="Center"
+                               Foreground="#64748B" FontSize="10.5" Margin="0,7,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>
