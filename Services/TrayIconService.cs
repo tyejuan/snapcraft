@@ -16,6 +16,7 @@ public sealed class TrayIconService : IDisposable
     private readonly DarkFluentMenuRenderer _menuRenderer = new();
     private readonly List<Bitmap> _menuIcons = [];
 
+    public event Action? FlyoutRequested;
     public event Action? RegionCaptureRequested;
     public event Action<int>? DelayedCaptureRequested;
     public event Action? ScrollingCaptureRequested;
@@ -51,7 +52,7 @@ public sealed class TrayIconService : IDisposable
         {
             if (e.Button == MouseButtons.Left)
             {
-                RegionCaptureRequested?.Invoke();
+                FlyoutRequested?.Invoke();
             }
         };
 

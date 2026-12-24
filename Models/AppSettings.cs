@@ -112,4 +112,14 @@ public sealed class AppSettings
     public bool RecordMicrophone { get; set; } = false;
     public bool RecordCursor { get; set; } = true;
     public bool RecordingCountdown { get; set; } = true;
+
+    // Appearance (Windows 11 Fluent Mica / Acrylic)
+    public string ThemeMode { get; set; } = "System";       // System, Dark, Light
+    public string BackdropStyle { get; set; } = "Mica";     // Mica, MicaAlt, Acrylic
+
+    // AI Vision OCR & Document Conversion (BYOK, API key stored DPAPI-encrypted)
+    public string AiProvider { get; set; } = "Gemini";      // Gemini, OpenAI, Qwen, GLM, Ollama, Custom
+    public string AiBaseUrl { get; set; } = "https://generativelanguage.googleapis.com/v1beta";
+    public string AiModel { get; set; } = "gemini-2.5-flash";
+    public string AiApiKeyEncrypted { get; set; } = string.Empty;
 }

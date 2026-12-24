@@ -3,6 +3,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using SnapCraft.Models;
 using SnapCraft.Native;
+using SnapCraft.Services;
+using SnapCraft.Services.Ai;
 
 namespace SnapCraft.Views;
 
@@ -10,6 +12,7 @@ public partial class SettingsWindow : Window
 {
     private readonly AppSettings _settings;
     private readonly Func<(List<string> FailedHotkeys, string? SaveError)> _onSaved;
+    private bool _loadingUi;
 
     private HotkeyBinding _region;
     private HotkeyBinding _scrolling;
@@ -24,6 +27,8 @@ public partial class SettingsWindow : Window
         _settings = settings;
         _onSaved = onSaved;
 
+        ThemeService.ApplyNativeBackdrop(this, preferAcrylic: false);
+
         _region = Clone(settings.RegionCaptureHotkey);
         _scrolling = Clone(settings.ScrollingCaptureHotkey);
         _fullscreen = Clone(settings.FullscreenCaptureHotkey);
@@ -31,6 +36,7 @@ public partial class SettingsWindow : Window
         _ocr = Clone(settings.OcrCaptureHotkey);
         _record = Clone(settings.ScreenRecordHotkey);
 
+        AiProviderCombo.ItemsSource = AiVisionService.Presets;
         LoadUi();
     }
 
@@ -38,35 +44,114 @@ public partial class SettingsWindow : Window
 
     private void LoadUi()
     {
-        HkRegion.Text = _region.DisplayText;
-        HkScrolling.Text = _scrolling.DisplayText;
-        HkFullscreen.Text = _fullscreen.DisplayText;
-        HkPin.Text = _pin.DisplayText;
-        HkOcr.Text = _ocr.DisplayText;
-        HkRecord.Text = _record.DisplayText;
-
-        SaveDirBox.Text = _settings.DefaultSaveDirectory;
-        FilePrefixBox.Text = string.IsNullOrWhiteSpace(_settings.FileNamePrefix) ? "SnapCraft" : _settings.FileNamePrefix;
-        FormatCombo.SelectedIndex = string.Equals(_settings.ImageFormat, "JPEG", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-        JpegQualitySlider.Value = Math.Clamp(_settings.JpegQuality, 40, 100);
-        JpegQualityText.Text = $"{(int)JpegQualitySlider.Value}%";
-        ChkStartup.IsChecked = _settings.LaunchOnStartup;
-        ChkCopyOnSave.IsChecked = _settings.CopyToClipboardOnSave;
-        ChkNotifications.IsChecked = _settings.ShowNotifications;
-
-        VideoDirBox.Text = _settings.DefaultVideoDirectory;
-        RecFormatCombo.SelectedIndex = string.Equals(_settings.RecordingFormat, "GIF", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
-        RecFpsCombo.SelectedIndex = _settings.RecordingFps switch { 15 => 0, 60 => 2, _ => 1 };
-        RecQualityCombo.SelectedIndex = _settings.RecordingQuality switch
+        _loadingUi = true;
+        try
         {
-            "Standard" => 0,
-            "Ultra" => 2,
-            _ => 1
+            ThemeModeCombo.SelectedIndex = _settings.ThemeMode switch
+            {
+                "Dark" => 1,
+                "Light" => 2,
+                _ => 0
+            };
+            BackdropCombo.SelectedIndex = _settings.BackdropStyle switch
+            {
+                "MicaAlt" => 1,
+                "Acrylic" => 2,
+                _ => 0
+            };
+
+            HkRegion.Text = _region.DisplayText;
+            HkScrolling.Text = _scrolling.DisplayText;
+            HkFullscreen.Text = _fullscreen.DisplayText;
+            HkPin.Text = _pin.DisplayText;
+            HkOcr.Text = _ocr.DisplayText;
+            HkRecord.Text = _record.DisplayText;
+
+            SaveDirBox.Text = _settings.DefaultSaveDirectory;
+            FilePrefixBox.Text = string.IsNullOrWhiteSpace(_settings.FileNamePrefix) ? "SnapCraft" : _settings.FileNamePrefix;
+            FormatCombo.SelectedIndex = string.Equals(_settings.ImageFormat, "JPEG", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            JpegQualitySlider.Value = Math.Clamp(_settings.JpegQuality, 40, 100);
+            JpegQualityText.Text = $"{(int)JpegQualitySlider.Value}%";
+            ChkStartup.IsChecked = _settings.LaunchOnStartup;
+            ChkCopyOnSave.IsChecked = _settings.CopyToClipboardOnSave;
+            ChkNotifications.IsChecked = _settings.ShowNotifications;
+
+            VideoDirBox.Text = _settings.DefaultVideoDirectory;
+            RecFormatCombo.SelectedIndex = string.Equals(_settings.RecordingFormat, "GIF", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            RecFpsCombo.SelectedIndex = _settings.RecordingFps switch { 15 => 0, 60 => 2, _ => 1 };
+            RecQualityCombo.SelectedIndex = _settings.RecordingQuality switch
+            {
+                "Standard" => 0,
+                "Ultra" => 2,
+                _ => 1
+            };
+            ChkRecSystemAudio.IsChecked = _settings.RecordSystemAudio;
+            ChkRecMic.IsChecked = _settings.RecordMicrophone;
+            ChkRecCursor.IsChecked = _settings.RecordCursor;
+            ChkRecCountdown.IsChecked = _settings.RecordingCountdown;
+
+            var preset = AiVisionService.GetPreset(_settings.AiProvider);
+            AiProviderCombo.SelectedItem = preset;
+            AiBaseUrlBox.Text = string.IsNullOrWhiteSpace(_settings.AiBaseUrl) ? preset.DefaultBaseUrl : _settings.AiBaseUrl;
+            AiModelBox.Text = string.IsNullOrWhiteSpace(_settings.AiModel) ? preset.DefaultModel : _settings.AiModel;
+            AiApiKeyBox.Password = ThemeService.UnprotectSecret(_settings.AiApiKeyEncrypted);
+        }
+        finally
+        {
+            _loadingUi = false;
+        }
+    }
+
+    private void NavTab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (PageGeneral is null) return;
+
+        PageGeneral.Visibility = NavGeneral.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageHotkeys.Visibility = NavHotkeys.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageCapture.Visibility = NavCapture.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageRecord.Visibility = NavRecord.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageAi.Visibility = NavAi.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        SectionTitleText.Text = sender switch
+        {
+            var s when s == NavHotkeys => "全局快捷键",
+            var s when s == NavCapture => "截图与导出",
+            var s when s == NavRecord => "屏幕录制",
+            var s when s == NavAi => "AI 与 OCR 引擎",
+            _ => "常规与外观"
         };
-        ChkRecSystemAudio.IsChecked = _settings.RecordSystemAudio;
-        ChkRecMic.IsChecked = _settings.RecordMicrophone;
-        ChkRecCursor.IsChecked = _settings.RecordCursor;
-        ChkRecCountdown.IsChecked = _settings.RecordingCountdown;
+    }
+
+    private void AiProviderCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi) return;
+        if (AiProviderCombo.SelectedItem is AiProviderPreset preset)
+        {
+            AiBaseUrlBox.Text = preset.DefaultBaseUrl;
+            AiModelBox.Text = preset.DefaultModel;
+            AiTestStatusText.Text = string.Empty;
+        }
+    }
+
+    private async void AiTestButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AiProviderCombo.SelectedItem is not AiProviderPreset preset) return;
+        AiTestBtn.IsEnabled = false;
+        AiTestStatusText.Text = "正在测试连接...";
+        try
+        {
+            var (ok, msg) = await AiVisionService.TestConnectionAsync(
+                preset.Id,
+                AiBaseUrlBox.Text.Trim(),
+                AiModelBox.Text.Trim(),
+                AiApiKeyBox.Password.Trim());
+            AiTestStatusText.Text = msg;
+            AiTestStatusText.SetResourceReference(TextBlock.ForegroundProperty, ok ? "AccentEmeraldBrush" : "AccentRoseBrush");
+        }
+        finally
+        {
+            AiTestBtn.IsEnabled = true;
+        }
     }
 
     private void JpegQualitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -177,6 +262,9 @@ public partial class SettingsWindow : Window
         _ocr = defaults.OcrCaptureHotkey;
         _record = defaults.ScreenRecordHotkey;
 
+        _loadingUi = true;
+        ThemeModeCombo.SelectedIndex = 0;
+        BackdropCombo.SelectedIndex = 0;
         SaveDirBox.Text = defaults.DefaultSaveDirectory;
         FilePrefixBox.Text = defaults.FileNamePrefix;
         FormatCombo.SelectedIndex = 0;
@@ -193,6 +281,11 @@ public partial class SettingsWindow : Window
         ChkRecMic.IsChecked = defaults.RecordMicrophone;
         ChkRecCursor.IsChecked = defaults.RecordCursor;
         ChkRecCountdown.IsChecked = defaults.RecordingCountdown;
+
+        AiProviderCombo.SelectedItem = AiVisionService.GetPreset(defaults.AiProvider);
+        AiBaseUrlBox.Text = defaults.AiBaseUrl;
+        AiModelBox.Text = defaults.AiModel;
+        _loadingUi = false;
 
         HkRegion.Text = _region.DisplayText;
         HkScrolling.Text = _scrolling.DisplayText;
@@ -229,6 +322,9 @@ public partial class SettingsWindow : Window
         }
 
         var defaults = new AppSettings();
+        _settings.ThemeMode = ThemeModeCombo.SelectedIndex switch { 1 => "Dark", 2 => "Light", _ => "System" };
+        _settings.BackdropStyle = BackdropCombo.SelectedIndex switch { 1 => "MicaAlt", 2 => "Acrylic", _ => "Mica" };
+
         _settings.RegionCaptureHotkey = _region;
         _settings.ScrollingCaptureHotkey = _scrolling;
         _settings.FullscreenCaptureHotkey = _fullscreen;
@@ -257,6 +353,14 @@ public partial class SettingsWindow : Window
         _settings.RecordMicrophone = ChkRecMic.IsChecked == true;
         _settings.RecordCursor = ChkRecCursor.IsChecked == true;
         _settings.RecordingCountdown = ChkRecCountdown.IsChecked == true;
+
+        if (AiProviderCombo.SelectedItem is AiProviderPreset preset)
+        {
+            _settings.AiProvider = preset.Id;
+        }
+        _settings.AiBaseUrl = AiBaseUrlBox.Text.Trim();
+        _settings.AiModel = AiModelBox.Text.Trim();
+        _settings.AiApiKeyEncrypted = ThemeService.ProtectSecret(AiApiKeyBox.Password.Trim());
 
         var (failed, saveError) = _onSaved();
         if (!string.IsNullOrEmpty(saveError))

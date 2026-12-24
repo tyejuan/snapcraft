@@ -28,8 +28,14 @@
 - **屏幕贴图 / 置顶悬浮窗（默认 `F3`）**
   - 在截图工具栏点击 **「贴图」** 或按 `F3` 将剪贴板图片置顶悬浮在屏幕最上层。
   - 左键拖动移动、滚轮缩放（10% ~ 500%）、`Ctrl + 滚轮` 调节透明度、`R` 顺时针旋转 90°、双击或 `Esc` 关闭；右键菜单支持复制、保存、OCR 识别、置顶切换与**鼠标穿透模式**（可从托盘「贴图管理」一键恢复或批量显隐/关闭）。
-- **本地离线 OCR 文字识别（默认 `Ctrl + Shift + O`）**
-  - 直接调用 Windows 内置 `Windows.Media.Ocr.OcrEngine`，无需联网，响应迅速（通常 < 100ms），支持原图对照、一键**合并换行**、**导出 TXT** 与语言切换。
+- **本地离线 OCR & AI 文档格式转换中心（默认 `Ctrl + Shift + O`）**
+  - 默认直接调用 Windows 内置 `Windows.Media.Ocr.OcrEngine`，无需联网（< 100ms），支持原图对照、一键**合并换行**、**导出 TXT** 与语言切换。
+  - 按需支持接入多模态 AI 视觉 API（**Google Gemini / 通义千问 Qwen-VL / OpenAI / 智谱 GLM-4V / 本地 Ollama / 自定义 OpenAI 兼容**，API Key 经 Windows DPAPI 本机加密）：
+    - **AI 转表格 (Excel)**：可视化表格预览 + **`CF_HTML` 一键直接粘贴到 Excel / WPS / 飞书** + 导出原生 `.xlsx`（保留合并单元格、表头样式与数字/百分比格式）；
+    - **AI 转可编辑 PPT (`.pptx`)**：还原 16:9 文本框、矢量形状与表格，并将画面中的插图/Logo 从原图高清无损裁剪嵌入；
+    - **AI 转 Word (`.docx`) & Markdown / LaTeX 公式 / Mermaid 流程图**。
+- **Windows 11 原生 Fluent Mica 毛玻璃界面**
+  - 托盘左键弹出 Win11 毛玻璃快捷主页（6 大高频磁贴 + 最近截图缩略图历史 + 贴图管理）；设置中心采用 Win11 左侧导航栏布局，支持**跟随系统浅色/深色主题**与 **Mica / Mica Alt / Acrylic** 硬件毛玻璃材质切换。
 - **延时截图、历史记录与 RDP 友好剪贴板**
   - 托盘菜单支持 **3 秒 / 5 秒延时截图**、**最近截图历史**（快速重复制/贴图/OCR），并采用纯 Win32 `CF_DIB + PNG` 写入剪贴板，彻底避免远程桌面（`rdpclip.exe`）剪贴板占用与同步失步。
 - **全屏截图（默认 `Ctrl + Shift + F`）**
@@ -51,8 +57,12 @@
 dotnet build SnapCraft.csproj -c Release
 ```
 
-打包为单文件 EXE（依赖本机 .NET 8 Desktop Runtime，体积极小）：
+一键打包单文件绿色版与 Inno Setup 安装版（输出至 `dist/`）：
 
 ```powershell
-dotnet publish SnapCraft.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+# 依赖本机 .NET 8 Runtime（体积约 2MB）
+.\build-release.ps1
+
+# 独立运行版（免装 .NET 8 Runtime）
+.\build-release.ps1 -SelfContained
 ```

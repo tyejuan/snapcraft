@@ -1,0 +1,351 @@
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using SnapCraft.Models;
+
+namespace SnapCraft.Services.Ai;
+
+/// <summary>
+/// Zero-dependency multimodal AI vision client supporting Gemini native API and OpenAI-compatible endpoints
+/// (OpenAI, Qwen-VL, GLM-4V, SiliconFlow, OpenRouter, local Ollama).
+/// </summary>
+public static class AiVisionService
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(90) };
+
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true
+    };
+
+    public static readonly IReadOnlyList<AiProviderPreset> Presets =
+    [
+        new("Gemini", "Google Gemini (原生)", "https://generativelanguage.googleapis.com/v1beta", "gemini-2.5-flash", true, true),
+        new("Qwen", "通义千问 Qwen-VL (DashScope)", "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-vl-max", false, true),
+        new("OpenAI", "OpenAI (GPT-4.1 / GPT-4o)", "https://api.openai.com/v1", "gpt-4.1-mini", false, true),
+        new("GLM", "智谱 GLM-4V", "https://open.bigmodel.cn/api/paas/v4", "glm-4v-flash", false, true),
+        new("Ollama", "本地 Ollama (离线隐私)", "http://localhost:11434/v1", "qwen2.5vl:7b", false, false),
+        new("Custom", "自定义 OpenAI 兼容接口", "https://api.openai.com/v1", "gpt-4o-mini", false, true)
+    ];
+
+    public static AiProviderPreset GetPreset(string? providerId) =>
+        Presets.FirstOrDefault(p => string.Equals(p.Id, providerId, StringComparison.OrdinalIgnoreCase)) ?? Presets[0];
+
+    public static async Task<(bool Ok, string Message)> TestConnectionAsync(
+        string providerId,
+        string baseUrl,
+        string model,
+        string apiKey,
+        CancellationToken ct = default)
+    {
+        var preset = GetPreset(providerId);
+        if (preset.RequiresApiKey && string.IsNullOrWhiteSpace(apiKey))
+            return (false, "请先填写 API Key。");
+        if (string.IsNullOrWhiteSpace(baseUrl) || string.IsNullOrWhiteSpace(model))
+            return (false, "请填写完整的接口地址和模型名称。");
+
+        try
+        {
+            var sw = Stopwatch.StartNew();
+            string reply = preset.IsGeminiNative
+                ? await SendGeminiAsync(baseUrl, model, apiKey, "Reply with OK only.", null, ct)
+                : await SendOpenAiCompatibleAsync(baseUrl, model, apiKey, "Reply with OK only.", null, ct);
+            sw.Stop();
+            string shortReply = reply.Trim().Replace("\r", "").Replace("\n", " ");
+            if (shortReply.Length > 40) shortReply = shortReply[..40] + "...";
+            return (true, $"连接成功 ({sw.ElapsedMilliseconds} ms)：{shortReply}");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"连接失败：{ex.Message}");
+        }
+    }
+
+    public static async Task<AiConversionResult> ConvertImageAsync(
+        Bitmap bitmap,
+        AiConversionMode mode,
+        AppSettings settings,
+        CancellationToken ct = default)
+    {
+        var preset = GetPreset(settings.AiProvider);
+        string apiKey = ThemeService.UnprotectSecret(settings.AiApiKeyEncrypted);
+        if (preset.RequiresApiKey && string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new InvalidOperationException("尚未配置 AI API Key，请先在「设置 -> AI 与 OCR 引擎」中填写并保存。");
+        }
+
+        var sw = Stopwatch.StartNew();
+        string base64Jpeg = EncodeImageForVision(bitmap, maxEdge: 2048);
+        string prompt = BuildPrompt(mode);
+
+        string raw = preset.IsGeminiNative
+            ? await SendGeminiAsync(settings.AiBaseUrl, settings.AiModel, apiKey, prompt, base64Jpeg, ct)
+            : await SendOpenAiCompatibleAsync(settings.AiBaseUrl, settings.AiModel, apiKey, prompt, base64Jpeg, ct);
+
+        sw.Stop();
+
+        return mode switch
+        {
+            AiConversionMode.ExcelTable => new AiConversionResult(mode, raw, ParseJson<AiTableDocument>(raw), null, null, sw.ElapsedMilliseconds),
+            AiConversionMode.EditablePpt => new AiConversionResult(mode, raw, null, ParseJson<AiSlideDocument>(raw), null, sw.ElapsedMilliseconds),
+            AiConversionMode.WordDoc => new AiConversionResult(mode, raw, null, null, ParseJson<AiWordDocument>(raw), sw.ElapsedMilliseconds),
+            _ => new AiConversionResult(mode, StripOuterCodeFence(raw), null, null, null, sw.ElapsedMilliseconds)
+        };
+    }
+
+    private static string BuildPrompt(AiConversionMode mode) => mode switch
+    {
+        AiConversionMode.ExcelTable => """
+            You are a precision document-to-Excel table extractor. Analyze the screenshot and extract the table with exact structure, merged cells, header styling, alignment, and numeric types.
+            Return ONLY valid JSON matching this exact schema (no markdown fences, no commentary):
+            {
+              "sheetName": "Sheet1",
+              "merges": ["A1:D1"],
+              "rows": [
+                {
+                  "isHeader": true,
+                  "cells": [
+                    { "value": "Header Text", "type": "string", "bold": true, "align": "center", "bgColor": "#1E293B", "fgColor": "#FFFFFF" }
+                  ]
+                },
+                {
+                  "isHeader": false,
+                  "cells": [
+                    { "value": "1234.56", "type": "number", "bold": false, "align": "right", "bgColor": null, "fgColor": null }
+                  ]
+                }
+              ]
+            }
+            Rules:
+            - Every row must have the same number of cells (put empty string "" for covered merged cells).
+            - Use Excel A1 range notation in "merges" for any merged cells (e.g. "A1:D1", "A2:A4").
+            - Preserve all Chinese/English text accurately. Use type "number" for numeric values (strip commas), "percent" for percentages, "string" otherwise.
+            """,
+
+        AiConversionMode.EditablePpt => """
+            You are a precision slide layout decomposer. Decompose this screenshot into editable PowerPoint 16:9 elements using normalized coordinates (x, y, w, h in range 0.0 to 1.0).
+            Return ONLY valid JSON matching this schema (no markdown fences, no commentary):
+            {
+              "title": "Slide Title",
+              "backgroundColor": "#FFFFFF",
+              "elements": [
+                { "kind": "shape", "x": 0.05, "y": 0.18, "w": 0.42, "h": 0.65, "fillColor": "#F1F5F9", "borderColor": "#CBD5E1" },
+                { "kind": "text_box", "x": 0.06, "y": 0.06, "w": 0.88, "h": 0.09, "text": "Main Heading", "fontSize": 26, "bold": true, "align": "left", "textColor": "#0F172A" },
+                { "kind": "image_region", "x": 0.52, "y": 0.20, "w": 0.42, "h": 0.55 },
+                { "kind": "table", "x": 0.06, "y": 0.25, "w": 0.88, "h": 0.50, "table": { "sheetName": "T1", "merges": [], "rows": [] } }
+              ]
+            }
+            Rules:
+            - Put background shapes BEFORE text boxes so z-order is preserved.
+            - For photos, icons, logos, or complex charts, emit kind="image_region" with tight normalized bounding box (x, y, w, h) so the original screenshot will be losslessly cropped and embedded.
+            - Keep all text accurate and concise.
+            """,
+
+        AiConversionMode.WordDoc => """
+            You are a document structure extractor. Extract this screenshot into a structured Word document JSON.
+            Return ONLY valid JSON matching this schema (no markdown fences, no commentary):
+            {
+              "title": "Document Title",
+              "blocks": [
+                { "kind": "heading1", "text": "Main Title" },
+                { "kind": "heading2", "text": "Section Heading" },
+                { "kind": "paragraph", "text": "Paragraph content..." },
+                { "kind": "bullet", "text": "Bullet item..." },
+                { "kind": "table", "table": { "sheetName": "T1", "merges": [], "rows": [] } },
+                { "kind": "image_region", "x": 0.1, "y": 0.3, "w": 0.8, "h": 0.3 }
+              ]
+            }
+            """,
+
+        _ => """
+            Extract all content from this screenshot into clean, well-formatted GitHub-Flavored Markdown.
+            - Preserve headings, bullet lists, code blocks, and Markdown tables faithfully.
+            - Convert mathematical formulas to LaTeX ($...$ inline, $$...$$ display).
+            - If the image is a flowchart or architecture diagram, also include an editable ```mermaid diagram block.
+            Return only the Markdown content.
+            """
+    };
+
+    private static async Task<string> SendGeminiAsync(
+        string baseUrl,
+        string model,
+        string apiKey,
+        string prompt,
+        string? base64Jpeg,
+        CancellationToken ct)
+    {
+        string url = $"{baseUrl.TrimEnd('/')}/models/{Uri.EscapeDataString(model.Trim())}:generateContent?key={Uri.EscapeDataString(apiKey.Trim())}";
+
+        var parts = new List<object> { new { text = prompt } };
+        if (base64Jpeg is not null)
+        {
+            parts.Add(new { inline_data = new { mime_type = "image/jpeg", data = base64Jpeg } });
+        }
+
+        var payload = new
+        {
+            contents = new[] { new { parts } },
+            generationConfig = new { temperature = 0.1 }
+        };
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
+        };
+
+        using var resp = await Http.SendAsync(req, ct).ConfigureAwait(false);
+        string body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException($"HTTP {(int)resp.StatusCode}: {ExtractApiError(body)}");
+        }
+
+        using var doc = JsonDocument.Parse(body);
+        var text = doc.RootElement
+            .GetProperty("candidates")[0]
+            .GetProperty("content")
+            .GetProperty("parts")[0]
+            .GetProperty("text")
+            .GetString();
+
+        return text ?? string.Empty;
+    }
+
+    private static async Task<string> SendOpenAiCompatibleAsync(
+        string baseUrl,
+        string model,
+        string apiKey,
+        string prompt,
+        string? base64Jpeg,
+        CancellationToken ct)
+    {
+        string normalized = baseUrl.TrimEnd('/');
+        string url = normalized.EndsWith("/chat/completions", StringComparison.OrdinalIgnoreCase)
+            ? normalized
+            : $"{normalized}/chat/completions";
+
+        object userContent = base64Jpeg is null
+            ? prompt
+            : new object[]
+            {
+                new { type = "text", text = prompt },
+                new { type = "image_url", image_url = new { url = $"data:image/jpeg;base64,{base64Jpeg}" } }
+            };
+
+        var payload = new
+        {
+            model = model.Trim(),
+            temperature = 0.1,
+            messages = new[]
+            {
+                new { role = "user", content = userContent }
+            }
+        };
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json")
+        };
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
+        }
+
+        using var resp = await Http.SendAsync(req, ct).ConfigureAwait(false);
+        string body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException($"HTTP {(int)resp.StatusCode}: {ExtractApiError(body)}");
+        }
+
+        using var doc = JsonDocument.Parse(body);
+        var text = doc.RootElement
+            .GetProperty("choices")[0]
+            .GetProperty("message")
+            .GetProperty("content")
+            .GetString();
+
+        return text ?? string.Empty;
+    }
+
+    private static string EncodeImageForVision(Bitmap bitmap, int maxEdge)
+    {
+        Bitmap target = bitmap;
+        Bitmap? resized = null;
+        if (bitmap.Width > maxEdge || bitmap.Height > maxEdge)
+        {
+            double scale = Math.Min((double)maxEdge / bitmap.Width, (double)maxEdge / bitmap.Height);
+            int nw = Math.Max(1, (int)Math.Round(bitmap.Width * scale));
+            int nh = Math.Max(1, (int)Math.Round(bitmap.Height * scale));
+            resized = new Bitmap(nw, nh, PixelFormat.Format32bppArgb);
+            using var g = Graphics.FromImage(resized);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.DrawImage(bitmap, 0, 0, nw, nh);
+            target = resized;
+        }
+
+        try
+        {
+            using var ms = new MemoryStream();
+            var encoder = ImageCodecInfo.GetImageEncoders().First(c => c.FormatID == ImageFormat.Jpeg.Guid);
+            using var ep = new EncoderParameters(1);
+            ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 90L);
+            target.Save(ms, encoder, ep);
+            return Convert.ToBase64String(ms.ToArray());
+        }
+        finally
+        {
+            resized?.Dispose();
+        }
+    }
+
+    private static T ParseJson<T>(string raw) where T : class
+    {
+        string cleaned = StripOuterCodeFence(raw);
+        int start = cleaned.IndexOf('{');
+        int end = cleaned.LastIndexOf('}');
+        if (start >= 0 && end > start)
+        {
+            cleaned = cleaned[start..(end + 1)];
+        }
+
+        var result = JsonSerializer.Deserialize<T>(cleaned, JsonOpts);
+        return result ?? throw new InvalidOperationException("AI 返回的 JSON 结构为空或无法解析。");
+    }
+
+    private static string StripOuterCodeFence(string raw)
+    {
+        string s = raw.Trim();
+        if (s.StartsWith("```"))
+        {
+            int nl = s.IndexOf('\n');
+            if (nl > 0) s = s[(nl + 1)..];
+            if (s.EndsWith("```")) s = s[..^3];
+        }
+        return s.Trim();
+    }
+
+    private static string ExtractApiError(string body)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("error", out var err))
+            {
+                if (err.ValueKind == JsonValueKind.Object && err.TryGetProperty("message", out var msg))
+                    return msg.GetString() ?? body;
+                return err.ToString();
+            }
+        }
+        catch { }
+        return body.Length > 200 ? body[..200] + "..." : body;
+    }
+}

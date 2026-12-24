@@ -52,6 +52,8 @@ public partial class ToastNotificationWindow : Window
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.2) };
         _timer.Tick += (_, _) => Close();
 
+        Services.ThemeService.ApplyNativeBackdrop(this, preferAcrylic: true);
+
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         MouseEnter += (_, _) => _timer.Stop();

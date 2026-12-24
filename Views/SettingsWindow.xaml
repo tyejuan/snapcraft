@@ -3,287 +3,395 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="SnapCraft 设置"
         Icon="pack://application:,,,/Assets/SnapCraft.ico"
-        Width="590"
-        Height="680"
+        Width="780"
+        Height="580"
+        MinWidth="680"
+        MinHeight="500"
         WindowStyle="None"
-        AllowsTransparency="True"
-        Background="Transparent"
-        ResizeMode="NoResize"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowSurfaceBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         UseLayoutRounding="True">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" CornerRadius="10" GlassFrameThickness="-1"/>
+    </WindowChrome.WindowChrome>
+
     <Window.Resources>
         <Style x:Key="HotkeyInputStyle" TargetType="TextBox" BasedOn="{StaticResource FluentDarkTextBox}">
             <Setter Property="FontFamily" Value="Consolas, Microsoft YaHei UI"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#38BDF8"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentPrimaryBrush}"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
+
+        <Style x:Key="NavTabStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="Margin" Value="0,2"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="GroupName" Value="SettingsNav"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Rectangle x:Name="Indicator" Width="3" Height="16" RadiusX="1.5" RadiusY="1.5"
+                                           Fill="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Left" Margin="-8,0,0,0" Visibility="Collapsed"/>
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavActiveBgBrush}"/>
+                                <Setter TargetName="Indicator" Property="Visibility" Value="Visible"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FluentSettingCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardSurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14,12"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
     </Window.Resources>
 
-    <Border Background="#F80F131C"
-            BorderBrush="#2A364B"
-            BorderThickness="1"
-            CornerRadius="12"
-            Margin="10"
-            ClipToBounds="True">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="22" ShadowDepth="5" Opacity="0.6" Color="Black"/>
-        </Border.Effect>
-
+    <Border BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1">
         <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="3"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="206"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-            <!-- Top brand accent line -->
-            <Rectangle Grid.Row="0" Fill="{StaticResource BrandGradientBrush}"/>
+            <!-- Left Win11 Fluent Navigation Pane -->
+            <Border Grid.Column="0" Background="{DynamicResource SidebarSurfaceBrush}" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-            <!-- Custom Draggable Header -->
-            <Grid Grid.Row="1" Background="#141925" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Cursor="SizeAll">
-                <Grid Margin="18,14,14,14">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+                    <!-- Draggable Brand Header -->
+                    <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Cursor="SizeAll" Margin="14,16,14,14">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="30" Height="30" CornerRadius="7" Background="{DynamicResource BrandGradientBrush}" Margin="0,0,10,0">
+                                <Path Data="{StaticResource IconBrandMark}" Stroke="White" StrokeThickness="2"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="SnapCraft" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="偏好设置" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
 
-                    <Border Width="34" Height="34" CornerRadius="9" Background="{StaticResource BrandGradientBrush}" Margin="0,0,12,0">
-                        <Path Data="{StaticResource IconBrandMark}" Stroke="White" StrokeThickness="2"
-                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                              Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <!-- Navigation Tabs -->
+                    <StackPanel Grid.Row="1" Margin="10,4,10,10">
+                        <RadioButton x:Name="NavGeneral" Style="{StaticResource NavTabStyle}" IsChecked="True" Checked="NavTab_Checked">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconSliders}" Stroke="{DynamicResource AccentSkyBrush}" StrokeThickness="1.7" Width="14" Height="14" Stretch="Uniform" Margin="0,0,9,0"/>
+                                <TextBlock Text="常规与外观"/>
+                            </StackPanel>
+                        </RadioButton>
 
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="SnapCraft 偏好设置" FontSize="15.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                        <TextBlock Text="点击快捷键框后直接按下组合键即可录制（Backspace 清除）" FontSize="11.5" Foreground="#94A3B8" Margin="0,2,0,0"/>
+                        <RadioButton x:Name="NavHotkeys" Style="{StaticResource NavTabStyle}" Checked="NavTab_Checked">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconKeyboard}" Stroke="#22D3EE" StrokeThickness="1.7" Width="14" Height="14" Stretch="Uniform" Margin="0,0,9,0"/>
+                                <TextBlock Text="全局快捷键"/>
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton x:Name="NavCapture" Style="{StaticResource NavTabStyle}" Checked="NavTab_Checked">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconSave}" Stroke="{DynamicResource AccentEmeraldBrush}" StrokeThickness="1.7" Width="14" Height="14" Stretch="Uniform" Margin="0,0,9,0"/>
+                                <TextBlock Text="截图与导出"/>
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton x:Name="NavRecord" Style="{StaticResource NavTabStyle}" Checked="NavTab_Checked">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconRecord}" Stroke="{DynamicResource AccentRoseBrush}" StrokeThickness="1.7" Width="14" Height="14" Stretch="Uniform" Margin="0,0,9,0"/>
+                                <TextBlock Text="屏幕录制"/>
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton x:Name="NavAi" Style="{StaticResource NavTabStyle}" Checked="NavTab_Checked">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconOcr}" Stroke="{DynamicResource AccentVioletBrush}" StrokeThickness="1.7" Width="14" Height="14" Stretch="Uniform" Margin="0,0,9,0"/>
+                                <TextBlock Text="AI 与 OCR 引擎"/>
+                            </StackPanel>
+                        </RadioButton>
                     </StackPanel>
 
-                    <Button Grid.Column="2" Style="{StaticResource TitleCloseButtonStyle}" VerticalAlignment="Top" Click="CloseButton_Click"/>
+                    <TextBlock Grid.Row="2" Text="SnapCraft v1.2 · Win11 Fluent" FontSize="11"
+                               Foreground="{DynamicResource TextMutedBrush}" Margin="16,0,14,14"/>
                 </Grid>
-                <Rectangle Height="1" Fill="#222C3E" VerticalAlignment="Bottom"/>
-            </Grid>
-
-            <!-- Scrollable Settings Cards -->
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="18,14,18,10">
-                <StackPanel>
-                    <!-- Hotkeys Section -->
-                    <Border Background="#161C28" BorderBrush="#263145" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                <Path Data="{StaticResource IconKeyboard}" Stroke="#38BDF8" StrokeThickness="1.8"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="全局快捷键" Foreground="#F1F5F9" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            </StackPanel>
-
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="168"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="38"/>
-                                    <RowDefinition Height="38"/>
-                                    <RowDefinition Height="38"/>
-                                    <RowDefinition Height="38"/>
-                                    <RowDefinition Height="38"/>
-                                    <RowDefinition Height="38"/>
-                                </Grid.RowDefinitions>
-
-                                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconRect}" Stroke="#38BDF8" StrokeThickness="1.8" Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0"/>
-                                    <TextBlock Text="区域 / 窗口截图" Foreground="#E2E8F0" FontSize="12.5"/>
-                                </StackPanel>
-                                <TextBox x:Name="HkRegion" Grid.Row="0" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
-
-                                <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconScrollLong}" Stroke="#22D3EE" StrokeThickness="1.8" Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0"/>
-                                    <TextBlock Text="手动滚动长截图" Foreground="#E2E8F0" FontSize="12.5"/>
-                                </StackPanel>
-                                <TextBox x:Name="HkScrolling" Grid.Row="1" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
-
-                                <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconBrandMark}" Stroke="#34D399" StrokeThickness="1.8" Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0"/>
-                                    <TextBlock Text="全屏截图 (当前屏)" Foreground="#E2E8F0" FontSize="12.5"/>
-                                </StackPanel>
-                                <TextBox x:Name="HkFullscreen" Grid.Row="2" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
-
-                                <StackPanel Grid.Row="3" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconPin}" Stroke="#FBBF24" StrokeThickness="1.8" Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0"/>
-                                    <TextBlock Text="剪贴板贴图 (置顶)" Foreground="#E2E8F0" FontSize="12.5"/>
-                                </StackPanel>
-                                <TextBox x:Name="HkPin" Grid.Row="3" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
-
-                                <StackPanel Grid.Row="4" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconOcr}" Stroke="#A78BFA" StrokeThickness="1.8" Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0"/>
-                                    <TextBlock Text="框选本地 OCR 识别" Foreground="#E2E8F0" FontSize="12.5"/>
-                                </StackPanel>
-                                <TextBox x:Name="HkOcr" Grid.Row="4" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
-
-                                <StackPanel Grid.Row="5" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Data="{StaticResource IconRecord}" Stroke="#F43F5E" StrokeThickness="1.8" Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0"/>
-                                    <TextBlock Text="区域 / 全屏录屏" Foreground="#E2E8F0" FontSize="12.5"/>
-                                </StackPanel>
-                                <TextBox x:Name="HkRecord" Grid.Row="5" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Save & General Behavior Section -->
-                    <Border Background="#161C28" BorderBrush="#263145" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                <Path Data="{StaticResource IconSliders}" Stroke="#A78BFA" StrokeThickness="1.8"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="截图保存与常规" Foreground="#F1F5F9" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            </StackPanel>
-
-                            <TextBlock Text="默认图片保存目录" Foreground="#94A3B8" FontSize="11.5" Margin="0,0,0,5"/>
-                            <DockPanel Margin="0,0,0,10">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Padding="11,6" Margin="8,0,0,0" Click="BrowseFolder_Click">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Path Data="{StaticResource IconFolder}" Stroke="#38BDF8" StrokeThickness="1.8"
-                                              Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0"/>
-                                        <TextBlock Text="浏览" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <TextBox x:Name="SaveDirBox" Style="{StaticResource FluentDarkTextBox}"/>
-                            </DockPanel>
-
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="12"/>
-                                    <ColumnDefinition Width="150"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="文件名前缀" Foreground="#94A3B8" FontSize="11.5" Margin="0,0,0,4"/>
-                                    <TextBox x:Name="FilePrefixBox" Style="{StaticResource FluentDarkTextBox}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="默认导出格式" Foreground="#94A3B8" FontSize="11.5" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="FormatCombo" Style="{StaticResource FluentDarkComboBox}" Height="32">
-                                        <ComboBoxItem Content="PNG (无损)"/>
-                                        <ComboBoxItem Content="JPEG (压缩)"/>
-                                    </ComboBox>
-                                </StackPanel>
-                            </Grid>
-
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="115"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="42"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="JPEG 压缩质量" Foreground="#E2E8F0" FontSize="12.5" VerticalAlignment="Center"/>
-                                <Slider x:Name="JpegQualitySlider" Grid.Column="1" Minimum="40" Maximum="100" Value="92"
-                                        TickFrequency="5" IsSnapToTickEnabled="False" VerticalAlignment="Center"
-                                        ValueChanged="JpegQualitySlider_ValueChanged"/>
-                                <TextBlock x:Name="JpegQualityText" Grid.Column="2" Text="92%" Foreground="#38BDF8"
-                                           FontFamily="Consolas" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                            </Grid>
-
-                            <Rectangle Height="1" Fill="#222C3E" Margin="0,2,0,8"/>
-
-                            <CheckBox x:Name="ChkStartup" Content="开机自动启动并常驻系统托盘" Style="{StaticResource FluentToggleSwitchStyle}"/>
-                            <CheckBox x:Name="ChkCopyOnSave" Content="保存截图文件时同时复制到剪贴板" Style="{StaticResource FluentToggleSwitchStyle}"/>
-                            <CheckBox x:Name="ChkNotifications" Content="显示操作完成提示通知" Style="{StaticResource FluentToggleSwitchStyle}"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Screen Recording Defaults Section -->
-                    <Border Background="#161C28" BorderBrush="#263145" BorderThickness="1" CornerRadius="10" Padding="14,12">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                <Path Data="{StaticResource IconRecord}" Stroke="#F43F5E" StrokeThickness="1.8"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="屏幕录制默认设置" Foreground="#F1F5F9" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            </StackPanel>
-
-                            <TextBlock Text="默认视频/GIF 保存目录" Foreground="#94A3B8" FontSize="11.5" Margin="0,0,0,5"/>
-                            <DockPanel Margin="0,0,0,10">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Padding="11,6" Margin="8,0,0,0" Click="BrowseVideoFolder_Click">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Path Data="{StaticResource IconFolder}" Stroke="#F43F5E" StrokeThickness="1.8"
-                                              Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0"/>
-                                        <TextBlock Text="浏览" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <TextBox x:Name="VideoDirBox" Style="{StaticResource FluentDarkTextBox}"/>
-                            </DockPanel>
-
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="默认格式" Foreground="#94A3B8" FontSize="11.5" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="RecFormatCombo" Style="{StaticResource FluentDarkComboBox}" Height="32">
-                                        <ComboBoxItem Content="MP4 (H.264)"/>
-                                        <ComboBoxItem Content="GIF 动图"/>
-                                    </ComboBox>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="默认帧率" Foreground="#94A3B8" FontSize="11.5" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="RecFpsCombo" Style="{StaticResource FluentDarkComboBox}" Height="32">
-                                        <ComboBoxItem Content="15 FPS"/>
-                                        <ComboBoxItem Content="30 FPS"/>
-                                        <ComboBoxItem Content="60 FPS"/>
-                                    </ComboBox>
-                                </StackPanel>
-                                <StackPanel Grid.Column="4">
-                                    <TextBlock Text="视频画质" Foreground="#94A3B8" FontSize="11.5" Margin="0,0,0,4"/>
-                                    <ComboBox x:Name="RecQualityCombo" Style="{StaticResource FluentDarkComboBox}" Height="32">
-                                        <ComboBoxItem Content="标准"/>
-                                        <ComboBoxItem Content="高清"/>
-                                        <ComboBoxItem Content="原画"/>
-                                    </ComboBox>
-                                </StackPanel>
-                            </Grid>
-
-                            <CheckBox x:Name="ChkRecSystemAudio" Content="默认录制系统声音（电脑播放声音）" Style="{StaticResource FluentToggleSwitchStyle}"/>
-                            <CheckBox x:Name="ChkRecMic" Content="默认录制麦克风声音" Style="{StaticResource FluentToggleSwitchStyle}"/>
-                            <CheckBox x:Name="ChkRecCursor" Content="录制鼠标指针" Style="{StaticResource FluentToggleSwitchStyle}"/>
-                            <CheckBox x:Name="ChkRecCountdown" Content="开始录屏前显示 3 秒倒计时" Style="{StaticResource FluentToggleSwitchStyle}"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
-
-            <!-- Footer Action Bar -->
-            <Border Grid.Row="3" Background="#131823" BorderBrush="#222C3E" BorderThickness="0,1,0,0" Padding="18,12">
-                <DockPanel>
-                    <TextBlock x:Name="HintText" DockPanel.Dock="Left" VerticalAlignment="Center"
-                               Foreground="#FBBF24" FontSize="11.5" MaxWidth="295" TextWrapping="Wrap"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
-                        <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Click="ResetDefaults_Click">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconReset}" Stroke="#94A3B8" StrokeThickness="1.8"
-                                      Width="12" Height="12" Stretch="Uniform" Margin="0,0,5,0"/>
-                                <TextBlock Text="恢复默认"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Style="{StaticResource PrimaryButtonStyle}" Click="SaveButton_Click">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconCheck}" Stroke="White" StrokeThickness="2.2"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      Width="13" Height="13" Stretch="Uniform" Margin="0,0,5,0"/>
-                                <TextBlock Text="保存并生效"/>
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </DockPanel>
             </Border>
+
+            <!-- Right Content Area -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Top Drag Titlebar + Close Button -->
+                <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Cursor="SizeAll" Margin="20,14,12,8">
+                    <TextBlock x:Name="SectionTitleText" Text="常规与外观" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                    <Button Style="{StaticResource TitleCloseButtonStyle}" HorizontalAlignment="Right" Click="CloseButton_Click"/>
+                </Grid>
+
+                <!-- Tab Pages -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20,4,20,10">
+                    <Grid>
+                        <!-- PAGE 1: General & Appearance -->
+                        <StackPanel x:Name="PageGeneral">
+                            <Border Style="{StaticResource FluentSettingCard}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="160"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="应用主题" FontSize="13" FontWeight="Medium"/>
+                                            <TextBlock Text="支持自动跟随 Windows 11 系统浅色/深色模式" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <ComboBox x:Name="ThemeModeCombo" Grid.Column="1" Style="{StaticResource FluentDarkComboBox}" Height="32">
+                                            <ComboBoxItem Content="跟随系统 (推荐)"/>
+                                            <ComboBoxItem Content="深色模式 (Dark)"/>
+                                            <ComboBoxItem Content="浅色模式 (Light)"/>
+                                        </ComboBox>
+                                    </Grid>
+
+                                    <Rectangle Height="1" Fill="{DynamicResource DividerBrush}" Margin="0,2,0,10"/>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="160"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Win11 原生背景材质" FontSize="13" FontWeight="Medium"/>
+                                            <TextBlock Text="DWM 硬件级毛玻璃（Win10 自动平滑回退）" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <ComboBox x:Name="BackdropCombo" Grid.Column="1" Style="{StaticResource FluentDarkComboBox}" Height="32">
+                                            <ComboBoxItem Content="Mica 云母 (推荐)"/>
+                                            <ComboBoxItem Content="Mica Alt 柔和云母"/>
+                                            <ComboBoxItem Content="Acrylic 亚克力毛玻璃"/>
+                                        </ComboBox>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource FluentSettingCard}">
+                                <StackPanel>
+                                    <CheckBox x:Name="ChkStartup" Content="开机自动启动并常驻系统托盘" Style="{StaticResource FluentToggleSwitchStyle}"/>
+                                    <CheckBox x:Name="ChkNotifications" Content="显示现代右下角 Toast 缩略图通知" Style="{StaticResource FluentToggleSwitchStyle}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- PAGE 2: Hotkeys -->
+                        <StackPanel x:Name="PageHotkeys" Visibility="Collapsed">
+                            <Border Style="{StaticResource FluentSettingCard}">
+                                <StackPanel>
+                                    <TextBlock Text="点击输入框后直接按下组合键录制（Backspace 清除，支持 Ctrl / Alt / Shift / Win）"
+                                               FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,10"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="170"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="38"/>
+                                            <RowDefinition Height="38"/>
+                                            <RowDefinition Height="38"/>
+                                            <RowDefinition Height="38"/>
+                                            <RowDefinition Height="38"/>
+                                            <RowDefinition Height="38"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="区域 / 窗口截图" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="HkRegion" Grid.Row="0" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="手动滚动长截图" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="HkScrolling" Grid.Row="1" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="全屏截图 (当前屏)" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="HkFullscreen" Grid.Row="2" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
+
+                                        <TextBlock Grid.Row="3" Grid.Column="0" Text="剪贴板贴图 (置顶)" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="HkPin" Grid.Row="3" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
+
+                                        <TextBlock Grid.Row="4" Grid.Column="0" Text="框选 OCR / AI 转换" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="HkOcr" Grid.Row="4" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
+
+                                        <TextBlock Grid.Row="5" Grid.Column="0" Text="区域 / 全屏录屏" VerticalAlignment="Center"/>
+                                        <TextBox x:Name="HkRecord" Grid.Row="5" Grid.Column="1" Style="{StaticResource HotkeyInputStyle}" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Margin="0,3"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- PAGE 3: Capture & Export -->
+                        <StackPanel x:Name="PageCapture" Visibility="Collapsed">
+                            <Border Style="{StaticResource FluentSettingCard}">
+                                <StackPanel>
+                                    <TextBlock Text="默认图片保存目录" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,5"/>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Padding="11,6" Margin="8,0,0,0" Click="BrowseFolder_Click" Content="浏览..."/>
+                                        <TextBox x:Name="SaveDirBox" Style="{StaticResource FluentDarkTextBox}"/>
+                                    </DockPanel>
+
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="12"/>
+                                            <ColumnDefinition Width="150"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="文件名前缀" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                            <TextBox x:Name="FilePrefixBox" Style="{StaticResource FluentDarkTextBox}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="默认导出格式" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                            <ComboBox x:Name="FormatCombo" Style="{StaticResource FluentDarkComboBox}" Height="32">
+                                                <ComboBoxItem Content="PNG (无损)"/>
+                                                <ComboBoxItem Content="JPEG (压缩)"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="115"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="42"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="JPEG 压缩质量" VerticalAlignment="Center"/>
+                                        <Slider x:Name="JpegQualitySlider" Grid.Column="1" Minimum="40" Maximum="100" Value="92"
+                                                VerticalAlignment="Center" ValueChanged="JpegQualitySlider_ValueChanged"/>
+                                        <TextBlock x:Name="JpegQualityText" Grid.Column="2" Text="92%" Foreground="{DynamicResource AccentPrimaryBrush}"
+                                                   FontFamily="Consolas" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <CheckBox x:Name="ChkCopyOnSave" Content="保存截图文件时同时复制到剪贴板" Style="{StaticResource FluentToggleSwitchStyle}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- PAGE 4: Screen Recording -->
+                        <StackPanel x:Name="PageRecord" Visibility="Collapsed">
+                            <Border Style="{StaticResource FluentSettingCard}">
+                                <StackPanel>
+                                    <TextBlock Text="默认视频 / GIF 保存目录" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,5"/>
+                                    <DockPanel Margin="0,0,0,12">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButtonStyle}" Padding="11,6" Margin="8,0,0,0" Click="BrowseVideoFolder_Click" Content="浏览..."/>
+                                        <TextBox x:Name="VideoDirBox" Style="{StaticResource FluentDarkTextBox}"/>
+                                    </DockPanel>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="默认格式" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                            <ComboBox x:Name="RecFormatCombo" Style="{StaticResource FluentDarkComboBox}" Height="32">
+                                                <ComboBoxItem Content="MP4 (H.264)"/>
+                                                <ComboBoxItem Content="GIF 动图"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="默认帧率" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                            <ComboBox x:Name="RecFpsCombo" Style="{StaticResource FluentDarkComboBox}" Height="32">
+                                                <ComboBoxItem Content="15 FPS"/>
+                                                <ComboBoxItem Content="30 FPS"/>
+                                                <ComboBoxItem Content="60 FPS"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="视频画质" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                            <ComboBox x:Name="RecQualityCombo" Style="{StaticResource FluentDarkComboBox}" Height="32">
+                                                <ComboBoxItem Content="标准"/>
+                                                <ComboBoxItem Content="高清"/>
+                                                <ComboBoxItem Content="原画"/>
+                                            </ComboBox>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <CheckBox x:Name="ChkRecSystemAudio" Content="默认录制系统声音（WASAPI 回环）" Style="{StaticResource FluentToggleSwitchStyle}"/>
+                                    <CheckBox x:Name="ChkRecMic" Content="默认录制麦克风声音" Style="{StaticResource FluentToggleSwitchStyle}"/>
+                                    <CheckBox x:Name="ChkRecCursor" Content="录制鼠标指针" Style="{StaticResource FluentToggleSwitchStyle}"/>
+                                    <CheckBox x:Name="ChkRecCountdown" Content="开始录屏前显示 3 秒倒计时" Style="{StaticResource FluentToggleSwitchStyle}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- PAGE 5: AI Vision & OCR -->
+                        <StackPanel x:Name="PageAi" Visibility="Collapsed">
+                            <Border Style="{StaticResource FluentSettingCard}">
+                                <StackPanel>
+                                    <TextBlock Text="按需启用多模态视觉模型，将截图直接转换为带格式的 Excel、可编辑 PPT、Word 或 Markdown/公式。API Key 经 Windows DPAPI 本机加密存储。"
+                                               FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                                    <TextBlock Text="AI 服务商预设" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                    <ComboBox x:Name="AiProviderCombo" Style="{StaticResource FluentDarkComboBox}" Height="32" Margin="0,0,0,10"
+                                              DisplayMemberPath="DisplayName" SelectionChanged="AiProviderCombo_SelectionChanged"/>
+
+                                    <TextBlock Text="接口地址 (Base URL)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="AiBaseUrlBox" Style="{StaticResource FluentDarkTextBox}" Margin="0,0,0,10"/>
+
+                                    <TextBlock Text="视觉模型名称 (Model)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="AiModelBox" Style="{StaticResource FluentDarkTextBox}" Margin="0,0,0,10"/>
+
+                                    <TextBlock Text="API Key（本地 Ollama 可留空）" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                    <PasswordBox x:Name="AiApiKeyBox" Style="{StaticResource FluentPasswordBox}" Margin="0,0,0,12"/>
+
+                                    <DockPanel>
+                                        <TextBlock x:Name="AiTestStatusText" DockPanel.Dock="Left" VerticalAlignment="Center"
+                                                   FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" MaxWidth="340"/>
+                                        <Button x:Name="AiTestBtn" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                                Style="{StaticResource SecondaryButtonStyle}" Content="测试连接" Click="AiTestButton_Click"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+
+                <!-- Footer Bar -->
+                <Border Grid.Row="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,12">
+                    <DockPanel>
+                        <TextBlock x:Name="HintText" DockPanel.Dock="Left" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AccentAmberBrush}" FontSize="11.5" MaxWidth="290" TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
+                            <Button Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" Content="恢复默认" Click="ResetDefaults_Click"/>
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Content="保存并生效" Click="SaveButton_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </Grid>
         </Grid>
     </Border>
 </Window>

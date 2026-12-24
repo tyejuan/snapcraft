@@ -27,12 +27,18 @@ Services/
   SettingsService.cs            # %AppData%\SnapCraft\settings.json persistence & HKCU Run startup toggle
   TrayIconService.cs            # Dark Fluent system tray icon & dynamic context menu
   SelfVerifier.cs               # Automated headless/UI self-test runner (--self-test <reportPath>)
+  ThemeService.cs               # Win11 DWM Mica/MicaAlt/Acrylic backdrop, Light/Dark system sync, DPAPI secret crypto
+  Ai/
+    AiVisionModels.cs           # Structured schemas for Excel table, editable PPT slide, Word doc
+    AiVisionService.cs          # Zero-NuGet Gemini native + OpenAI-compatible (Qwen/GLM/OpenAI/Ollama) client
+    OfficeDocumentExporter.cs   # Pure ZipArchive OpenXML (.xlsx/.pptx/.docx) + Win32 CF_HTML table clipboard
   Recording/
     ScreenRecordingSession.cs   # Zero-GC CreateDIBSection capture loop + MTA COM lifecycle + cursor overlay
     MediaFoundationMp4Writer.cs # IMFSinkWriter H.264 + AAC hardware-preferred MP4 encoder
     GifWriter.cs                # Pure C# GIF89a LZW animated encoder
     WasapiAudioMixer.cs         # WASAPI system loopback + microphone real-time 48kHz stereo PCM mixer
 Views/
+  TrayFlyoutWindow.xaml(.cs)    # Win11 Fluent Mica tray home panel (6 tiles, recent thumbnails, pin status)
   CaptureOverlayWindow.xaml(.cs)# Frozen virtual-desktop overlay, magnifier/color picker, layered annotation canvases
   ScrollingFrameWindow.xaml(.cs)# Click-through, WDA_EXCLUDEFROMCAPTURE scrolling capture border
   ScrollingControlWindow.xaml(.cs)# Live scrolling preview & export dock
@@ -43,8 +49,12 @@ Views/
   SettingsWindow.xaml(.cs)      # Hotkeys, image export, and recording defaults UI
   ToastNotificationWindow.xaml(.cs)# Non-activating dark toast card with thumbnail & click-to-locate
 Themes/
-  DarkTheme.xaml                # Fluent dark color palette & control styles
+  DarkTheme.xaml                # Win11 Fluent dark color palette & control styles
+  LightTheme.xaml               # Win11 Fluent light color palette & control styles
   Icons.xaml                    # Crisp 24x24 vector icon geometries
+installer/
+  SnapCraft.iss                 # Inno Setup 6 per-user installer script
+build-release.ps1               # One-click build + self-test + Portable EXE + Inno Setup installer script
 ```
 
 ## 3. Build, Test & Publish Commands

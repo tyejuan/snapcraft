@@ -53,6 +53,8 @@ public partial class RecordingControlBar : Window
             RecDot.Opacity = _dotBright ? 1.0 : 0.35;
         };
 
+        ThemeService.ApplyNativeBackdrop(this, preferAcrylic: true);
+
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         KeyDown += OnKeyDown;

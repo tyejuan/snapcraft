@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using Microsoft.Win32;
 using SnapCraft.Models;
 using SnapCraft.Services;
 using SnapCraft.Views;
@@ -18,6 +19,7 @@ public partial class App : System.Windows.Application
     private HotkeyService? _hotkeyService;
     private TrayIconService? _trayService;
     private SettingsWindow? _settingsWindow;
+    private TrayFlyoutWindow? _trayFlyout;
 
     private bool _isCapturing;
     private ScrollingControlWindow? _activeScrollingWindow;
@@ -47,12 +49,16 @@ public partial class App : System.Windows.Application
         }
 
         _settingsService = new SettingsService();
+        ThemeService.ApplyAppTheme(_settingsService.Settings);
+        SystemEvents.UserPreferenceChanged += OnSystemPreferenceChanged;
+
         _historyService = new CaptureHistoryService();
         _hotkeyService = new HotkeyService();
         _trayService = new TrayIconService(_settingsService.Settings, _historyService);
 
         _hotkeyService.HotkeyPressed += OnHotkeyPressed;
 
+        _trayService.FlyoutRequested += ToggleTrayFlyout;
         _trayService.RegionCaptureRequested += () => BeginOverlayCapture(CaptureOverlayMode.Normal);
         _trayService.DelayedCaptureRequested += sec => _ = StartDelayedCaptureAsync(sec);
         _trayService.ScrollingCaptureRequested += () => BeginOverlayCapture(CaptureOverlayMode.SelectForScrolling);
@@ -385,9 +391,50 @@ public partial class App : System.Windows.Application
 
     private void ShowOcrWindow(Bitmap bitmap)
     {
-        var ocr = new OcrResultWindow(bitmap);
+        var ocr = new OcrResultWindow(bitmap, _settingsService?.Settings);
         ocr.Show();
         ocr.Activate();
+    }
+
+    private void OnSystemPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category == UserPreferenceCategory.General && _settingsService is not null &&
+            string.Equals(_settingsService.Settings.ThemeMode, "System", StringComparison.OrdinalIgnoreCase))
+        {
+            Dispatcher.BeginInvoke(() => ThemeService.ApplyAppTheme(_settingsService.Settings));
+        }
+    }
+
+    private void ToggleTrayFlyout()
+    {
+        if (_settingsService is null || _historyService is null) return;
+        if (_trayFlyout is { IsLoaded: true })
+        {
+            _trayFlyout.Close();
+            _trayFlyout = null;
+            return;
+        }
+
+        var callbacks = new TrayFlyoutCallbacks(
+            RegionCapture: () => BeginOverlayCapture(CaptureOverlayMode.Normal),
+            DelayedCapture: sec => _ = StartDelayedCaptureAsync(sec),
+            ScrollingCapture: () => BeginOverlayCapture(CaptureOverlayMode.SelectForScrolling),
+            ScreenRecord: ToggleOrBeginRecording,
+            FullscreenMonitor: () => CaptureFullscreen(allMonitors: false),
+            FullscreenAllMonitors: () => CaptureFullscreen(allMonitors: true),
+            PinClipboard: PinFromClipboard,
+            OcrCapture: () => BeginOverlayCapture(CaptureOverlayMode.SelectForOcr),
+            HistoryCopy: item => { using var bmp = CaptureHistoryService.DecodeBitmap(item); CopyWithNotification(bmp, "历史截图已复制"); },
+            HistoryPin: item => ShowPinWindow(CaptureHistoryService.DecodeBitmap(item)),
+            HistoryOcr: item => ShowOcrWindow(CaptureHistoryService.DecodeBitmap(item)),
+            RestorePinClickThrough: () => { foreach (var p in _openPins.ToList()) p.SetClickThrough(false); },
+            CloseAllPins: () => { foreach (var p in _openPins.ToList()) p.Close(); },
+            OpenSettings: OpenSettings,
+            ExitApp: ExitApplication);
+
+        _trayFlyout = new TrayFlyoutWindow(_settingsService.Settings, _historyService, _openPins.Count, callbacks);
+        _trayFlyout.Closed += (_, _) => _trayFlyout = null;
+        _trayFlyout.Show();
     }
 
     private void OpenSettings()
@@ -408,6 +455,7 @@ public partial class App : System.Windows.Application
             var (ok, err) = _settingsService.Save();
             if (!ok) return (new List<string>(), err);
 
+            ThemeService.ApplyAppTheme(_settingsService.Settings);
             var failed = _hotkeyService.ApplyBindings(_settingsService.Settings);
             _trayService?.RebuildMenu();
             appliedOnSave = true;
@@ -442,6 +490,8 @@ public partial class App : System.Windows.Application
         if (_cleanedUp) return;
         _cleanedUp = true;
 
+        SystemEvents.UserPreferenceChanged -= OnSystemPreferenceChanged;
+        try { _trayFlyout?.Close(); } catch { }
         try { _activeRecordingBar?.Close(); } catch { }
         try { _activeScrollingWindow?.Close(); } catch { }
         foreach (var pin in _openPins.ToList())

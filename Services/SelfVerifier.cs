@@ -145,11 +145,77 @@ internal static class SelfVerifier
                 var w6 = new SnapCraft.Views.CaptureOverlayWindow(sampleBmp, new RectI(0, 0, 200, 140), []);
                 var w7 = new SnapCraft.Views.RecordingFrameWindow(new RectI(10, 10, 200, 140));
                 var w8 = new SnapCraft.Views.RecordingControlBar(new RectI(10, 10, 200, 140), settings, _ => { });
+                var hist = new CaptureHistoryService();
+                var noop = new Action(() => { });
+                var w9 = new SnapCraft.Views.TrayFlyoutWindow(settings, hist, 0,
+                    new SnapCraft.Views.TrayFlyoutCallbacks(noop, _ => { }, noop, noop, noop, noop, noop, noop, _ => { }, _ => { }, _ => { }, noop, noop, noop, noop));
                 var iconStream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/SnapCraft.ico"));
-                Assert(w1 is not null && w2 is not null && w3 is not null && w4 is not null && w5 is not null && w6 is not null && w7 is not null && w8 is not null && iconStream is not null,
+                Assert(w1 is not null && w2 is not null && w3 is not null && w4 is not null && w5 is not null && w6 is not null && w7 is not null && w8 is not null && w9 is not null && iconStream is not null,
                     "WPF XAML Views & SnapCraft.ico Resource Load",
-                    "All 8 windows + embedded .ico parsed cleanly");
+                    "All 9 Fluent windows + embedded .ico parsed cleanly");
                 iconStream?.Stream.Dispose();
+            }
+
+            // Test 6b: DPAPI secret protection + Office OpenXML (.xlsx / .pptx / .docx) export
+            {
+                string secret = "sk-test-snapcraft-12345";
+                string enc = ThemeService.ProtectSecret(secret);
+                string dec = ThemeService.UnprotectSecret(enc);
+                Assert(dec == secret && enc != secret, "ThemeService DPAPI Protect/Unprotect", "Round-trip verified");
+
+                string tempDir = Path.Combine(Path.GetTempPath(), "SnapCraft_SelfTest");
+                Directory.CreateDirectory(tempDir);
+                var table = new SnapCraft.Services.Ai.AiTableDocument
+                {
+                    SheetName = "Q1汇总",
+                    Merges = ["A1:C1"],
+                    Rows =
+                    [
+                        new() { IsHeader = true, Cells = [new() { Value = "2026 报表", Bold = true }, new(), new()] },
+                        new() { IsHeader = true, Cells = [new() { Value = "区域" }, new() { Value = "营收" }, new() { Value = "同比" }] },
+                        new() { Cells = [new() { Value = "华东" }, new() { Value = "128.5", Type = "number" }, new() { Value = "24.2%", Type = "percent" }] }
+                    ]
+                };
+                string xlsxPath = Path.Combine(tempDir, "test.xlsx");
+                SnapCraft.Services.Ai.OfficeDocumentExporter.ExportToXlsx(table, xlsxPath);
+
+                using var slideSrc = GenerateRichDocument(320, 180);
+                var slide = new SnapCraft.Services.Ai.AiSlideDocument
+                {
+                    Title = "Demo",
+                    BackgroundColor = "#FFFFFF",
+                    Elements =
+                    [
+                        new() { Kind = "shape", X = 0.05, Y = 0.15, W = 0.4, H = 0.7, FillColor = "#F1F5F9" },
+                        new() { Kind = "text_box", X = 0.06, Y = 0.05, W = 0.8, H = 0.1, Text = "SnapCraft AI PPT", FontSize = 24, Bold = true },
+                        new() { Kind = "image_region", X = 0.5, Y = 0.2, W = 0.4, H = 0.6 },
+                        new() { Kind = "table", X = 0.06, Y = 0.25, W = 0.4, H = 0.4, Table = table }
+                    ]
+                };
+                string pptxPath = Path.Combine(tempDir, "test.pptx");
+                SnapCraft.Services.Ai.OfficeDocumentExporter.ExportToPptx(slide, slideSrc, pptxPath);
+
+                var word = new SnapCraft.Services.Ai.AiWordDocument
+                {
+                    Title = "Demo",
+                    Blocks =
+                    [
+                        new() { Kind = "heading1", Text = "标题一" },
+                        new() { Kind = "paragraph", Text = "正文内容" },
+                        new() { Kind = "table", Table = table }
+                    ]
+                };
+                string docxPath = Path.Combine(tempDir, "test.docx");
+                SnapCraft.Services.Ai.OfficeDocumentExporter.ExportToDocx(word, slideSrc, docxPath);
+
+                long xlLen = new FileInfo(xlsxPath).Length;
+                long ppLen = new FileInfo(pptxPath).Length;
+                long dcLen = new FileInfo(docxPath).Length;
+                Assert(xlLen > 500 && ppLen > 1000 && dcLen > 500,
+                    "OfficeDocumentExporter (.xlsx / .pptx / .docx)",
+                    $"xlsx={xlLen}B, pptx={ppLen}B, docx={dcLen}B");
+
+                try { File.Delete(xlsxPath); File.Delete(pptxPath); File.Delete(docxPath); } catch { }
             }
 
             // Test 7: Screen Recording Encoders (GIF89a & Media Foundation H.264 MP4)
