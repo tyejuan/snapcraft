@@ -93,7 +93,8 @@ public partial class SettingsWindow : Window
             var preset = AiVisionService.GetPreset(_settings.AiProvider);
             AiProviderCombo.SelectedItem = preset;
             AiBaseUrlBox.Text = string.IsNullOrWhiteSpace(_settings.AiBaseUrl) ? preset.DefaultBaseUrl : _settings.AiBaseUrl;
-            AiModelBox.Text = string.IsNullOrWhiteSpace(_settings.AiModel) ? preset.DefaultModel : _settings.AiModel;
+            string currentModel = string.IsNullOrWhiteSpace(_settings.AiModel) ? preset.DefaultModel : _settings.AiModel;
+            PopulateModelPresets(preset, currentModel);
             AiApiKeyBox.Password = ThemeService.UnprotectSecret(_settings.AiApiKeyEncrypted);
         }
         finally
@@ -122,14 +123,33 @@ public partial class SettingsWindow : Window
         };
     }
 
+    private void PopulateModelPresets(AiProviderPreset preset, string selectedModel)
+    {
+        AiModelPresetCombo.ItemsSource = preset.SuggestedModels;
+        AiModelBox.Text = selectedModel;
+        var match = preset.SuggestedModels.FirstOrDefault(m => string.Equals(m, selectedModel, StringComparison.OrdinalIgnoreCase));
+        AiModelPresetCombo.SelectedItem = match;
+    }
+
     private void AiProviderCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingUi) return;
         if (AiProviderCombo.SelectedItem is AiProviderPreset preset)
         {
+            _loadingUi = true;
             AiBaseUrlBox.Text = preset.DefaultBaseUrl;
-            AiModelBox.Text = preset.DefaultModel;
+            PopulateModelPresets(preset, preset.DefaultModel);
+            _loadingUi = false;
             AiTestStatusText.Text = string.Empty;
+        }
+    }
+
+    private void AiModelPresetCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi) return;
+        if (AiModelPresetCombo.SelectedItem is string model && !string.IsNullOrWhiteSpace(model))
+        {
+            AiModelBox.Text = model;
         }
     }
 
@@ -282,9 +302,10 @@ public partial class SettingsWindow : Window
         ChkRecCursor.IsChecked = defaults.RecordCursor;
         ChkRecCountdown.IsChecked = defaults.RecordingCountdown;
 
-        AiProviderCombo.SelectedItem = AiVisionService.GetPreset(defaults.AiProvider);
+        var defaultPreset = AiVisionService.GetPreset(defaults.AiProvider);
+        AiProviderCombo.SelectedItem = defaultPreset;
         AiBaseUrlBox.Text = defaults.AiBaseUrl;
-        AiModelBox.Text = defaults.AiModel;
+        PopulateModelPresets(defaultPreset, defaults.AiModel);
         _loadingUi = false;
 
         HkRegion.Text = _region.DisplayText;

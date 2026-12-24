@@ -362,8 +362,17 @@
                                     <TextBlock Text="接口地址 (Base URL)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
                                     <TextBox x:Name="AiBaseUrlBox" Style="{StaticResource FluentDarkTextBox}" Margin="0,0,0,10"/>
 
-                                    <TextBlock Text="视觉模型名称 (Model)" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
-                                    <TextBox x:Name="AiModelBox" Style="{StaticResource FluentDarkTextBox}" Margin="0,0,0,10"/>
+                                    <TextBlock Text="视觉模型版本（下拉快选 Flash / Pro / Max，右侧可自定义输入）" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="AiModelPresetCombo" Grid.Column="0" Style="{StaticResource FluentDarkComboBox}" Height="32"
+                                                  SelectionChanged="AiModelPresetCombo_SelectionChanged"/>
+                                        <TextBox x:Name="AiModelBox" Grid.Column="2" Style="{StaticResource FluentDarkTextBox}" Height="32"/>
+                                    </Grid>
 
                                     <TextBlock Text="API Key（本地 Ollama 可留空）" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,4"/>
                                     <PasswordBox x:Name="AiApiKeyBox" Style="{StaticResource FluentPasswordBox}" Margin="0,0,0,12"/>

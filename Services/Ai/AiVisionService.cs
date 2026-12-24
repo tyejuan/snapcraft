@@ -28,12 +28,20 @@ public static class AiVisionService
 
     public static readonly IReadOnlyList<AiProviderPreset> Presets =
     [
-        new("Gemini", "Google Gemini (原生)", "https://generativelanguage.googleapis.com/v1beta", "gemini-2.5-flash", true, true),
-        new("Qwen", "通义千问 Qwen-VL (DashScope)", "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-vl-max", false, true),
-        new("OpenAI", "OpenAI (GPT-4.1 / GPT-4o)", "https://api.openai.com/v1", "gpt-4.1-mini", false, true),
-        new("GLM", "智谱 GLM-4V", "https://open.bigmodel.cn/api/paas/v4", "glm-4v-flash", false, true),
-        new("Ollama", "本地 Ollama (离线隐私)", "http://localhost:11434/v1", "qwen2.5vl:7b", false, false),
-        new("Custom", "自定义 OpenAI 兼容接口", "https://api.openai.com/v1", "gpt-4o-mini", false, true)
+        new("Gemini", "Google Gemini (原生)", "https://generativelanguage.googleapis.com/v1beta", "gemini-2.5-flash",
+            ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-1.5-pro"], true, true),
+        new("DeepSeek", "DeepSeek (官方 / 兼容中转)", "https://api.deepseek.com/v1", "deepseek-chat",
+            ["deepseek-chat", "deepseek-reasoner", "deepseek-vl2", "deepseek-ai/deepseek-vl2"], false, true),
+        new("Qwen", "通义千问 Qwen-VL (DashScope)", "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-vl-max",
+            ["qwen-vl-max", "qwen-vl-plus", "qwen2.5-vl-72b-instruct", "qwen2.5-vl-7b-instruct"], false, true),
+        new("OpenAI", "OpenAI (GPT-4.1 / GPT-4o)", "https://api.openai.com/v1", "gpt-4.1-mini",
+            ["gpt-4.1-mini", "gpt-4.1", "gpt-4o", "gpt-4o-mini"], false, true),
+        new("GLM", "智谱 GLM-4V", "https://open.bigmodel.cn/api/paas/v4", "glm-4v-flash",
+            ["glm-4v-flash", "glm-4v-plus", "glm-4v"], false, true),
+        new("Ollama", "本地 Ollama (离线隐私)", "http://localhost:11434/v1", "qwen2.5vl:7b",
+            ["qwen2.5vl:7b", "qwen2.5vl:32b", "llama3.2-vision:11b", "minicpm-v"], false, false),
+        new("Custom", "自定义 OpenAI 兼容接口", "https://api.openai.com/v1", "gemini-2.5-flash",
+            ["gemini-2.5-flash", "gemini-2.5-pro", "deepseek-chat", "deepseek-reasoner", "gpt-4.1-mini", "qwen-vl-max"], false, true)
     ];
 
     public static AiProviderPreset GetPreset(string? providerId) =>

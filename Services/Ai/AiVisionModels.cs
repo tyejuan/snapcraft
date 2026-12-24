@@ -13,6 +13,7 @@ public sealed record AiProviderPreset(
     string DisplayName,
     string DefaultBaseUrl,
     string DefaultModel,
+    IReadOnlyList<string> SuggestedModels,
     bool IsGeminiNative,
     bool RequiresApiKey);
 
