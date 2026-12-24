@@ -52,6 +52,8 @@ public partial class ScrollingControlWindow : Window
         };
         _captureTimer.Tick += CaptureTimer_Tick;
 
+        ThemeService.ApplyNativeBackdrop(this, preferAcrylic: true);
+
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
         KeyDown += OnKeyDown;

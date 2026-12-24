@@ -155,13 +155,34 @@
                               AutoGenerateColumns="True"
                               CanUserAddRows="False"
                               IsReadOnly="False"
+                              HeadersVisibility="Column"
                               Background="Transparent"
                               Foreground="{DynamicResource TextPrimaryBrush}"
                               RowBackground="{DynamicResource CardSurfaceBrush}"
                               AlternatingRowBackground="{DynamicResource InputSurfaceBrush}"
+                              HorizontalGridLinesBrush="{DynamicResource SubtleBorderBrush}"
+                              VerticalGridLinesBrush="{DynamicResource SubtleBorderBrush}"
                               GridLinesVisibility="All"
                               BorderThickness="0"
-                              FontSize="12.5"/>
+                              FontSize="12.5">
+                        <DataGrid.ColumnHeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="Background" Value="{DynamicResource NavActiveBgBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
+                                <Setter Property="BorderThickness" Value="0,0,1,1"/>
+                                <Setter Property="Padding" Value="8,6"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Style>
+                        </DataGrid.ColumnHeaderStyle>
+                        <DataGrid.CellStyle>
+                            <Style TargetType="DataGridCell">
+                                <Setter Property="Padding" Value="6,4"/>
+                                <Setter Property="BorderThickness" Value="0"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                            </Style>
+                        </DataGrid.CellStyle>
+                    </DataGrid>
                 </Border>
             </Grid>
 
@@ -172,6 +193,7 @@
                                Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" FontFamily="Consolas, Microsoft YaHei UI"/>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
+                        <Button x:Name="BtnReRunAi" ToolTip="重新调用 AI 模型解析当前图片" Style="{StaticResource SecondaryButtonStyle}" Padding="10,7" Margin="0,0,7,0" Content="重新识别" Visibility="Collapsed" Click="ReRunAiButton_Click"/>
                         <Button x:Name="BtnMergeLines" ToolTip="去除多余单行换行" Style="{StaticResource SecondaryButtonStyle}" Padding="10,7" Margin="0,0,7,0" Content="合并换行" Click="MergeLinesButton_Click"/>
                         <Button x:Name="BtnCopyHtmlTable" ToolTip="直接 Ctrl+V 粘贴为带合并单元格和格式的 Excel 表格" Style="{StaticResource SecondaryButtonStyle}" Padding="10,7" Margin="0,0,7,0" Content="复制可粘贴表格" Visibility="Collapsed" Click="CopyHtmlTableButton_Click"/>
                         <Button x:Name="BtnExportOffice" Style="{StaticResource PrimaryButtonStyle}" Padding="12,7" Margin="0,0,7,0" Content="导出 .xlsx" Visibility="Collapsed" Click="ExportOfficeButton_Click"/>

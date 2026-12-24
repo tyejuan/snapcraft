@@ -112,30 +112,73 @@ public static class AiVisionService
     private static string BuildPrompt(AiConversionMode mode) => mode switch
     {
         AiConversionMode.ExcelTable => """
-            You are a precision document-to-Excel table extractor. Analyze the screenshot and extract the table with exact structure, merged cells, header styling, alignment, and numeric types.
+            You are a precision document-to-Excel table extractor. Analyze the screenshot and extract the complete table hierarchy including main title, subtitle, column headers (including multi-level headers), in-table section subheaders, data rows, total/summary rows, and merged cells.
             Return ONLY valid JSON matching this exact schema (no markdown fences, no commentary):
             {
               "sheetName": "Sheet1",
-              "merges": ["A1:D1"],
+              "merges": ["A1:D1", "A2:D2"],
               "rows": [
                 {
+                  "rowRole": "title",
                   "isHeader": true,
                   "cells": [
-                    { "value": "Header Text", "type": "string", "bold": true, "align": "center", "bgColor": "#1E293B", "fgColor": "#FFFFFF" }
+                    { "value": "2026 Q1 销售汇总表", "type": "string", "bold": true, "align": "center", "bgColor": null, "fgColor": null },
+                    { "value": "", "type": "string" }, { "value": "", "type": "string" }, { "value": "", "type": "string" }
                   ]
                 },
                 {
+                  "rowRole": "subtitle",
                   "isHeader": false,
                   "cells": [
-                    { "value": "1234.56", "type": "number", "bold": false, "align": "right", "bgColor": null, "fgColor": null }
+                    { "value": "单位：万元  日期：2026-03-31", "type": "string", "bold": false, "align": "right" },
+                    { "value": "", "type": "string" }, { "value": "", "type": "string" }, { "value": "", "type": "string" }
+                  ]
+                },
+                {
+                  "rowRole": "header",
+                  "isHeader": true,
+                  "cells": [
+                    { "value": "区域", "type": "string", "bold": true, "align": "center" },
+                    { "value": "产品", "type": "string", "bold": true, "align": "center" },
+                    { "value": "营收", "type": "string", "bold": true, "align": "center" },
+                    { "value": "同比", "type": "string", "bold": true, "align": "center" }
+                  ]
+                },
+                {
+                  "rowRole": "section",
+                  "isHeader": false,
+                  "cells": [
+                    { "value": "一、核心业务", "type": "string", "bold": true, "align": "left" },
+                    { "value": "", "type": "string" }, { "value": "", "type": "string" }, { "value": "", "type": "string" }
+                  ]
+                },
+                {
+                  "rowRole": "data",
+                  "isHeader": false,
+                  "cells": [
+                    { "value": "华东区", "type": "string", "bold": false, "align": "left" },
+                    { "value": "软件", "type": "string", "bold": false, "align": "left" },
+                    { "value": "1234.56", "type": "number", "bold": false, "align": "right" },
+                    { "value": "24.2%", "type": "percent", "bold": false, "align": "right" }
+                  ]
+                },
+                {
+                  "rowRole": "total",
+                  "isHeader": false,
+                  "cells": [
+                    { "value": "合计", "type": "string", "bold": true, "align": "center" },
+                    { "value": "", "type": "string" },
+                    { "value": "1234.56", "type": "number", "bold": true, "align": "right" },
+                    { "value": "24.2%", "type": "percent", "bold": true, "align": "right" }
                   ]
                 }
               ]
             }
             Rules:
-            - Every row must have the same number of cells (put empty string "" for covered merged cells).
-            - Use Excel A1 range notation in "merges" for any merged cells (e.g. "A1:D1", "A2:A4").
-            - Preserve all Chinese/English text accurately. Use type "number" for numeric values (strip commas), "percent" for percentages, "string" otherwise.
+            - MUST accurately label every row's "rowRole": "title" (top main title), "subtitle" (date/unit/note subtitle), "header" (column header row(s) — set isHeader=true too), "section" (in-table subheading/category row), "data" (normal data), or "total" (subtotal/total row).
+            - Every row MUST have the exact same number of cells (put "" for covered merged cells).
+            - Use Excel A1 range notation in "merges" for title/subtitle/section/multi-level header merges (e.g. "A1:D1", "A3:A4").
+            - Preserve all Chinese/English text accurately. Use type "number" for numeric values, "percent" for percentages, "string" otherwise.
             """,
 
         AiConversionMode.EditablePpt => """
@@ -213,18 +256,37 @@ public static class AiVisionService
         string body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode)
         {
-            throw new HttpRequestException($"HTTP {(int)resp.StatusCode}: {ExtractApiError(body)}");
+            string errMsg = ExtractApiError(body);
+            if ((int)resp.StatusCode == 400 && base64Jpeg is not null &&
+                (errMsg.Contains("image", StringComparison.OrdinalIgnoreCase) ||
+                 errMsg.Contains("vision", StringComparison.OrdinalIgnoreCase) ||
+                 errMsg.Contains("multimodal", StringComparison.OrdinalIgnoreCase) ||
+                 errMsg.Contains("unknown variant", StringComparison.OrdinalIgnoreCase)))
+            {
+                errMsg += "\n提示：当前所选模型或节点可能不支持图片输入，请在「设置 -> AI 与 OCR 引擎」切换为支持视觉的模型（如 deepseek-flash / gemini-2.5-flash / qwen-vl-max）。";
+            }
+            throw new HttpRequestException($"HTTP {(int)resp.StatusCode}: {errMsg}");
         }
 
         using var doc = JsonDocument.Parse(body);
-        var text = doc.RootElement
+        var partsElem = doc.RootElement
             .GetProperty("candidates")[0]
             .GetProperty("content")
-            .GetProperty("parts")[0]
-            .GetProperty("text")
-            .GetString();
+            .GetProperty("parts");
 
-        return text ?? string.Empty;
+        var sb = new StringBuilder();
+        foreach (var part in partsElem.EnumerateArray())
+        {
+            // Skip Gemini 2.5 thinking blocks so we extract the actual final answer/JSON
+            if (part.TryGetProperty("thought", out var thoughtProp) && thoughtProp.ValueKind == JsonValueKind.True)
+                continue;
+            if (part.TryGetProperty("text", out var textProp))
+            {
+                sb.Append(textProp.GetString());
+            }
+        }
+
+        return sb.ToString();
     }
 
     private static async Task<string> SendOpenAiCompatibleAsync(
@@ -271,7 +333,16 @@ public static class AiVisionService
         string body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode)
         {
-            throw new HttpRequestException($"HTTP {(int)resp.StatusCode}: {ExtractApiError(body)}");
+            string errMsg = ExtractApiError(body);
+            if ((int)resp.StatusCode == 400 && base64Jpeg is not null &&
+                (errMsg.Contains("image", StringComparison.OrdinalIgnoreCase) ||
+                 errMsg.Contains("vision", StringComparison.OrdinalIgnoreCase) ||
+                 errMsg.Contains("multimodal", StringComparison.OrdinalIgnoreCase) ||
+                 errMsg.Contains("unknown variant", StringComparison.OrdinalIgnoreCase)))
+            {
+                errMsg += "\n提示：当前所选模型或节点可能不支持图片输入，请在「设置 -> AI 与 OCR 引擎」切换为支持视觉的模型（如 deepseek-flash / gemini-2.5-flash / qwen-vl-max）。";
+            }
+            throw new HttpRequestException($"HTTP {(int)resp.StatusCode}: {errMsg}");
         }
 
         using var doc = JsonDocument.Parse(body);

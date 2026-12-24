@@ -1,6 +1,8 @@
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Windows.Media.Imaging;
 
 namespace SnapCraft.Services;
 
@@ -11,14 +13,16 @@ public sealed record CaptureHistoryItem(
     int Height,
     string SourceLabel,
     string? SavedFilePath,
-    byte[] PngBytes)
+    byte[] PngBytes,
+    BitmapSource? Thumbnail)
 {
     public string DisplayTitle =>
         $"{CapturedAt:HH:mm:ss}  {SourceLabel} ({Width}×{Height})";
 }
 
 /// <summary>
-/// Keeps recent screenshots as compact in-memory PNG byte arrays (zero lingering GDI handles).
+/// Keeps recent screenshots as compact in-memory PNG byte arrays plus pre-scaled frozen thumbnails
+/// so TrayFlyoutWindow opens instantaneously even for very tall scrolling captures.
 /// </summary>
 public sealed class CaptureHistoryService
 {
@@ -37,6 +41,8 @@ public sealed class CaptureHistoryService
             pngBytes = ms.ToArray();
         }
 
+        BitmapSource? thumb = CreateThumbnail(bitmap, maxW: 120, maxH: 90);
+
         var item = new CaptureHistoryItem(
             Guid.NewGuid(),
             DateTime.Now,
@@ -44,7 +50,8 @@ public sealed class CaptureHistoryService
             bitmap.Height,
             sourceLabel,
             savedFilePath,
-            pngBytes);
+            pngBytes,
+            thumb);
 
         lock (_sync)
         {
@@ -56,6 +63,31 @@ public sealed class CaptureHistoryService
         }
 
         HistoryChanged?.Invoke();
+    }
+
+    private static BitmapSource? CreateThumbnail(Bitmap src, int maxW, int maxH)
+    {
+        try
+        {
+            // For very tall scrolling screenshots, sample top portion so the thumbnail remains legible
+            int srcW = src.Width;
+            int srcH = Math.Min(src.Height, src.Width * 2);
+            double scale = Math.Min(1.0, Math.Min((double)maxW / srcW, (double)maxH / srcH));
+            int dstW = Math.Max(1, (int)Math.Round(srcW * scale));
+            int dstH = Math.Max(1, (int)Math.Round(srcH * scale));
+
+            using var thumbBmp = new Bitmap(dstW, dstH, PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(thumbBmp))
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(src, new Rectangle(0, 0, dstW, dstH), new Rectangle(0, 0, srcW, srcH), GraphicsUnit.Pixel);
+            }
+            return ScreenCaptureService.ToBitmapSource(thumbBmp);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public List<CaptureHistoryItem> GetItems()

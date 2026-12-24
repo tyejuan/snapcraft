@@ -22,6 +22,8 @@ public partial class OcrResultWindow : Window
     private bool _bitmapDisposed;
 
     private AiConversionMode? _activeAiMode;
+    private readonly Dictionary<AiConversionMode, AiConversionResult> _aiCache = [];
+    private DataTable? _previewDataTable;
     private AiTableDocument? _lastTableDoc;
     private AiSlideDocument? _lastSlideDoc;
     private AiWordDocument? _lastWordDoc;
@@ -138,11 +140,18 @@ public partial class OcrResultWindow : Window
         }
     }
 
-    private async Task RunAiConversionAsync(AiConversionMode mode)
+    private async Task RunAiConversionAsync(AiConversionMode mode, bool forceRefresh = false)
     {
         if (_isClosed) return;
         _activeAiMode = mode;
         UpdateActionButtonsForMode();
+
+        if (!forceRefresh && _aiCache.TryGetValue(mode, out var cached))
+        {
+            ApplyAiResult(mode, cached, fromCache: true);
+            return;
+        }
+
         var ct = ResetCts();
 
         StatusText.Text = $"正在调用 {_settings.AiModel} 进行解析...";
@@ -157,62 +166,8 @@ public partial class OcrResultWindow : Window
             var res = await AiVisionService.ConvertImageAsync(snapshot, mode, _settings, ct);
             if (_isClosed || ct.IsCancellationRequested) return;
 
-            if (mode == AiConversionMode.ExcelTable && res.TableDoc is not null)
-            {
-                _lastTableDoc = res.TableDoc;
-                BindTablePreview(res.TableDoc);
-                StatusText.Text = $"AI 表格还原完成 ({res.ElapsedMs} ms)";
-                MetaText.Text = $"表名: {res.TableDoc.SheetName} · {res.TableDoc.Rows.Count} 行 · {res.TableDoc.Merges.Count} 处合并单元格";
-            }
-            else if (mode == AiConversionMode.EditablePpt && res.SlideDoc is not null)
-            {
-                _lastSlideDoc = res.SlideDoc;
-                var sb = new StringBuilder();
-                sb.AppendLine($"PPT 标题：{res.SlideDoc.Title}");
-                sb.AppendLine($"页面背景：{res.SlideDoc.BackgroundColor}");
-                sb.AppendLine($"共拆解 {res.SlideDoc.Elements.Count} 个可编辑图层：");
-                sb.AppendLine();
-                foreach (var el in res.SlideDoc.Elements)
-                {
-                    string desc = el.Kind switch
-                    {
-                        "text_box" => $"[文本框] \"{el.Text.Replace("\n", " ")}\"",
-                        "shape" => $"[矢量形状] 填充={el.FillColor} 边框={el.BorderColor}",
-                        "table" => $"[原生表格] {el.Table?.Rows.Count ?? 0} 行",
-                        "image_region" => "[原图高清裁剪配图] 导出时自动无损裁剪嵌入",
-                        _ => $"[{el.Kind}]"
-                    };
-                    sb.AppendLine($"• {desc}  (x={el.X:F2}, y={el.Y:F2}, w={el.W:F2}, h={el.H:F2})");
-                }
-                ResultTextBox.Text = sb.ToString();
-                StatusText.Text = $"AI 版面拆解完成 ({res.ElapsedMs} ms)";
-                MetaText.Text = $"{res.SlideDoc.Elements.Count} 个图层 · 点击「导出 .pptx」生成可编辑幻灯片";
-            }
-            else if (mode == AiConversionMode.WordDoc && res.WordDoc is not null)
-            {
-                _lastWordDoc = res.WordDoc;
-                var sb = new StringBuilder();
-                foreach (var b in res.WordDoc.Blocks)
-                {
-                    sb.AppendLine(b.Kind switch
-                    {
-                        "heading1" => $"# {b.Text}",
-                        "heading2" => $"## {b.Text}",
-                        "bullet" => $"• {b.Text}",
-                        "table" => $"[表格: {b.Table?.Rows.Count ?? 0} 行]",
-                        _ => b.Text
-                    });
-                }
-                ResultTextBox.Text = sb.ToString();
-                StatusText.Text = $"AI Word 结构提取完成 ({res.ElapsedMs} ms)";
-                MetaText.Text = $"共 {res.WordDoc.Blocks.Count} 个文档块 · 点击「导出 .docx」保存";
-            }
-            else
-            {
-                ResultTextBox.Text = res.RawText;
-                StatusText.Text = $"AI Markdown 提取完成 ({res.ElapsedMs} ms)";
-                MetaText.Text = $"{res.RawText.Length} 字符 · 模型: {_settings.AiModel}";
-            }
+            _aiCache[mode] = res;
+            ApplyAiResult(mode, res, fromCache: false);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -229,6 +184,68 @@ public partial class OcrResultWindow : Window
         finally
         {
             if (!_isClosed) ResultTextBox.IsReadOnly = false;
+        }
+    }
+
+    private void ApplyAiResult(AiConversionMode mode, AiConversionResult res, bool fromCache)
+    {
+        string suffix = fromCache ? "（已缓存）" : $"({res.ElapsedMs} ms)";
+        if (mode == AiConversionMode.ExcelTable && res.TableDoc is not null)
+        {
+            _lastTableDoc = res.TableDoc;
+            BindTablePreview(res.TableDoc);
+            StatusText.Text = $"AI 表格还原完成 {suffix}";
+            MetaText.Text = $"表名: {res.TableDoc.SheetName} · {res.TableDoc.Rows.Count} 行 · {res.TableDoc.Merges.Count} 处合并单元格（可直接双击修改单元格）";
+        }
+        else if (mode == AiConversionMode.EditablePpt && res.SlideDoc is not null)
+        {
+            _lastSlideDoc = res.SlideDoc;
+            var sb = new StringBuilder();
+            sb.AppendLine($"PPT 标题：{res.SlideDoc.Title}");
+            sb.AppendLine($"页面背景：{res.SlideDoc.BackgroundColor}");
+            sb.AppendLine($"共拆解 {res.SlideDoc.Elements.Count} 个可编辑图层：");
+            sb.AppendLine();
+            foreach (var el in res.SlideDoc.Elements)
+            {
+                string desc = el.Kind switch
+                {
+                    "text_box" => $"[文本框] \"{el.Text.Replace("\n", " ")}\"",
+                    "shape" => $"[矢量形状] 填充={el.FillColor} 边框={el.BorderColor}",
+                    "table" => $"[原生表格] {el.Table?.Rows.Count ?? 0} 行",
+                    "image_region" => "[原图高清裁剪配图] 导出时自动无损裁剪嵌入",
+                    _ => $"[{el.Kind}]"
+                };
+                sb.AppendLine($"• {desc}  (x={el.X:F2}, y={el.Y:F2}, w={el.W:F2}, h={el.H:F2})");
+            }
+            ResultTextBox.Text = sb.ToString();
+            StatusText.Text = $"AI 版面拆解完成 {suffix}";
+            MetaText.Text = $"{res.SlideDoc.Elements.Count} 个图层 · 点击「导出 .pptx」生成可编辑幻灯片";
+        }
+        else if (mode == AiConversionMode.WordDoc && res.WordDoc is not null)
+        {
+            _lastWordDoc = res.WordDoc;
+            var sb = new StringBuilder();
+            foreach (var b in res.WordDoc.Blocks)
+            {
+                sb.AppendLine(b.Kind switch
+                {
+                    "heading1" => $"# {b.Text}",
+                    "heading2" => $"## {b.Text}",
+                    "bullet" => $"• {b.Text}",
+                    "table" => $"[表格: {b.Table?.Rows.Count ?? 0} 行]",
+                    "image_region" => "[原图高清裁剪插图]",
+                    _ => b.Text
+                });
+            }
+            ResultTextBox.Text = sb.ToString();
+            StatusText.Text = $"AI Word 结构提取完成 {suffix}";
+            MetaText.Text = $"共 {res.WordDoc.Blocks.Count} 个文档块 · 点击「导出 .docx」保存";
+        }
+        else
+        {
+            ResultTextBox.Text = res.RawText;
+            StatusText.Text = $"AI Markdown 提取完成 {suffix}";
+            MetaText.Text = $"{res.RawText.Length} 字符 · 模型: {_settings.AiModel}";
         }
     }
 
@@ -249,7 +266,28 @@ public partial class OcrResultWindow : Window
             }
             dt.Rows.Add(dr);
         }
+        _previewDataTable = dt;
         TablePreviewGrid.ItemsSource = dt.DefaultView;
+    }
+
+    private void SyncTableEditsBack()
+    {
+        if (_lastTableDoc is null || _previewDataTable is null) return;
+        TablePreviewGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+        TablePreviewGrid.CommitEdit(DataGridEditingUnit.Row, true);
+
+        int rowCount = Math.Min(_lastTableDoc.Rows.Count, _previewDataTable.Rows.Count);
+        for (int r = 0; r < rowCount; r++)
+        {
+            var row = _lastTableDoc.Rows[r];
+            var dr = _previewDataTable.Rows[r];
+            for (int c = 0; c < _previewDataTable.Columns.Count; c++)
+            {
+                string edited = dr[c]?.ToString() ?? string.Empty;
+                while (row.Cells.Count <= c) row.Cells.Add(new AiTableCell());
+                row.Cells[c].Value = edited;
+            }
+        }
     }
 
     private void UpdateActionButtonsForMode()
@@ -264,6 +302,7 @@ public partial class OcrResultWindow : Window
         TableResultHost.Visibility = isExcel ? Visibility.Visible : Visibility.Collapsed;
         TextResultHost.Visibility = isExcel ? Visibility.Collapsed : Visibility.Visible;
 
+        BtnReRunAi.Visibility = isOffline ? Visibility.Collapsed : Visibility.Visible;
         BtnMergeLines.Visibility = isOffline ? Visibility.Visible : Visibility.Collapsed;
         BtnCopyHtmlTable.Visibility = isExcel ? Visibility.Visible : Visibility.Collapsed;
         BtnExportOffice.Visibility = (isExcel || isPpt || isWord) ? Visibility.Visible : Visibility.Collapsed;
@@ -279,6 +318,14 @@ public partial class OcrResultWindow : Window
     private async void ModeWord_Click(object sender, RoutedEventArgs e) => await RunAiConversionAsync(AiConversionMode.WordDoc);
     private async void ModeMarkdown_Click(object sender, RoutedEventArgs e) => await RunAiConversionAsync(AiConversionMode.MarkdownDoc);
 
+    private async void ReRunAiButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_activeAiMode is { } mode)
+        {
+            await RunAiConversionAsync(mode, forceRefresh: true);
+        }
+    }
+
     private async void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_isInitializing || _activeAiMode is not null) return;
@@ -291,6 +338,7 @@ public partial class OcrResultWindow : Window
     private void CopyHtmlTableButton_Click(object sender, RoutedEventArgs e)
     {
         if (_lastTableDoc is null) return;
+        SyncTableEditsBack();
         bool ok = OfficeDocumentExporter.CopyTableAsHtmlToClipboard(_lastTableDoc);
         StatusText.Text = ok ? "已复制表格（可直接 Ctrl+V 粘贴到 Excel/WPS）" : "剪贴板被占用，请重试";
     }
@@ -300,6 +348,7 @@ public partial class OcrResultWindow : Window
         string ext, filter, title;
         if (_activeAiMode == AiConversionMode.ExcelTable && _lastTableDoc is not null)
         {
+            SyncTableEditsBack();
             ext = "xlsx"; filter = "Excel 工作簿 (*.xlsx)|*.xlsx"; title = "导出 Excel 工作簿";
         }
         else if (_activeAiMode == AiConversionMode.EditablePpt && _lastSlideDoc is not null)

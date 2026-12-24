@@ -71,13 +71,13 @@
             <Border Background="Transparent" Cursor="SizeAll" Padding="2,4,8,4" MouseLeftButtonDown="DragGrip_MouseLeftButtonDown" ToolTip="拖动控制条">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Ellipse x:Name="RecDot" Width="10" Height="10" Fill="#F43F5E" Margin="0,0,7,0"/>
-                    <TextBlock x:Name="SizeLabel" Text="1280×720" Foreground="#94A3B8" FontSize="11.5" FontFamily="Consolas" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="SizeLabel" Text="1280×720" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" FontFamily="Consolas" VerticalAlignment="Center"/>
                 </StackPanel>
             </Border>
 
             <!-- PRE-RECORDING CONFIG PANEL -->
             <StackPanel x:Name="ReadyPanel" Orientation="Horizontal" VerticalAlignment="Center">
-                <Rectangle Width="1" Height="18" Fill="#2A3447" Margin="4,0,8,0"/>
+                <Rectangle Width="1" Height="18" Fill="{DynamicResource DividerBrush}" Margin="4,0,8,0"/>
 
                 <ComboBox x:Name="FormatPicker" Width="76" Height="28" Style="{StaticResource FluentDarkComboBox}"
                           FontSize="11.5" Margin="0,0,5,0" SelectionChanged="FormatPicker_SelectionChanged">
@@ -112,7 +112,7 @@
                     <TextBlock Text="光标" VerticalAlignment="Center"/>
                 </ToggleButton>
 
-                <Rectangle Width="1" Height="18" Fill="#2A3447" Margin="6,0,8,0"/>
+                <Rectangle Width="1" Height="18" Fill="{DynamicResource DividerBrush}" Margin="6,0,8,0"/>
 
                 <Button Style="{StaticResource RecStartButtonStyle}" Click="StartButton_Click" Margin="0,0,5,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -126,22 +126,22 @@
 
             <!-- ACTIVE RECORDING PANEL -->
             <StackPanel x:Name="ActivePanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
-                <TextBlock x:Name="TimerText" Text="00:00" Foreground="#F8FAFC" FontSize="14" FontWeight="Bold"
+                <TextBlock x:Name="TimerText" Text="00:00" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="14" FontWeight="Bold"
                            FontFamily="Consolas" VerticalAlignment="Center" Margin="2,0,10,0"/>
 
                 <!-- Live audio peak meter -->
-                <Border x:Name="AudioMeterBorder" Width="46" Height="8" CornerRadius="4" Background="#1B2333"
+                <Border x:Name="AudioMeterBorder" Width="46" Height="8" CornerRadius="4" Background="{DynamicResource KbdBgBrush}"
                         Margin="0,0,10,0" VerticalAlignment="Center" Visibility="Collapsed">
                     <Border x:Name="AudioMeterFill" Width="2" Height="8" CornerRadius="4"
                             HorizontalAlignment="Left" Background="#10B981"/>
                 </Border>
 
-                <TextBlock x:Name="FileSizeText" Text="0.0 MB" Foreground="#94A3B8" FontSize="11.5"
+                <TextBlock x:Name="FileSizeText" Text="0.0 MB" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"
                            FontFamily="Consolas" VerticalAlignment="Center" Margin="0,0,10,0"/>
 
                 <Button x:Name="PauseResumeBtn" Style="{StaticResource SecondaryButtonStyle}" Padding="9,5" Margin="0,0,6,0" Click="PauseResumeButton_Click">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path x:Name="PauseIcon" Data="{StaticResource IconPause}" Stroke="#E2E8F0" StrokeThickness="1.9"
+                        <Path x:Name="PauseIcon" Data="{StaticResource IconPause}" Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="1.9"
                               Width="12" Height="12" Stretch="Uniform" Margin="0,0,4,0"/>
                         <TextBlock x:Name="PauseLabel" Text="暂停" VerticalAlignment="Center"/>
                     </StackPanel>

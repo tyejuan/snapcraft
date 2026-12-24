@@ -98,16 +98,14 @@ public partial class TrayFlyoutWindow : Window
             BorderThickness = new Thickness(1)
         };
         thumbBorder.SetResourceReference(Border.BorderBrushProperty, "SubtleBorderBrush");
-        try
+        if (item.Thumbnail is not null)
         {
-            using var bmp = CaptureHistoryService.DecodeBitmap(item);
             thumbBorder.Child = new System.Windows.Controls.Image
             {
-                Source = ScreenCaptureService.ToBitmapSource(bmp),
+                Source = item.Thumbnail,
                 Stretch = Stretch.UniformToFill
             };
         }
-        catch { }
         Grid.SetColumn(thumbBorder, 0);
         grid.Children.Add(thumbBorder);
 

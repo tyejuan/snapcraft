@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
@@ -16,6 +17,14 @@ namespace SnapCraft.Services;
 public static class ThemeService
 {
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+
+    private sealed class BackdropRegistration(bool preferAcrylic, bool smallCorner)
+    {
+        public bool PreferAcrylic { get; } = preferAcrylic;
+        public bool SmallCorner { get; } = smallCorner;
+    }
+
+    private static readonly ConditionalWeakTable<Window, BackdropRegistration> RegisteredWindows = new();
 
     public static bool IsDarkActive { get; private set; } = true;
     public static string ActiveBackdropMode { get; private set; } = "Mica";
@@ -84,12 +93,12 @@ public static class ThemeService
             dicts.Add(newDict);
         }
 
-        // Refresh backdrop & dark title attribute on all open windows
+        // Refresh backdrop & dark title attribute ONLY on windows that opted into native backdrop
         foreach (Window win in app.Windows)
         {
-            if (win.IsLoaded)
+            if (win.IsLoaded && RegisteredWindows.TryGetValue(win, out var reg))
             {
-                TryApplyWindowBackdrop(win, isTransient: false);
+                TryApplyWindowBackdrop(win, reg.PreferAcrylic, reg.SmallCorner);
             }
         }
 
@@ -102,6 +111,7 @@ public static class ThemeService
     /// </summary>
     public static void ApplyNativeBackdrop(Window window, bool preferAcrylic = false, bool smallCorner = false)
     {
+        RegisteredWindows.AddOrUpdate(window, new BackdropRegistration(preferAcrylic, smallCorner));
         if (window.IsLoaded)
         {
             TryApplyWindowBackdrop(window, preferAcrylic, smallCorner);
